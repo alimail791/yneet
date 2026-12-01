@@ -133,9 +133,10 @@ async function main() {
   }
 
   if (flag("--no-upload")) return console.log("Upload skipped (--no-upload).");
-  // Instagram Reels: the site stores the videos and posts each at its time (once Instagram is connected there).
+  // Instagram Reels: switched off (Dec 2026) — only YouTube Shorts are uploaded. Set the repo
+  // variable INSTAGRAM_REELS=1 (and IG_REELS_ENABLED=1 on the site) to turn them back on.
   const igTimes = (process.env.PUBLISH_TIMES_IST || "08:00,13:00,19:00").split(",").map((s) => s.trim());
-  for (const [i, r] of results.entries()) {
+  if (process.env.INSTAGRAM_REELS === "1") for (const [i, r] of results.entries()) {
     try { await sendReel(r, date, igTimes[i] ? publishAtIst(date, igTimes[i]) : null); }
     catch (e) { console.warn(`Instagram Reel not sent for ${r.q.subject}: ${e.message}`); }
   }

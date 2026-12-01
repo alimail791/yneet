@@ -54,6 +54,7 @@ jobs:
         env:
           YNEET_API: ${{ vars.YNEET_API }}
           PUBLISH_TIMES_IST: ${{ vars.PUBLISH_TIMES_IST }}
+          INSTAGRAM_REELS: ${{ vars.INSTAGRAM_REELS }} # "1" = also send to Instagram (off by default)
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
