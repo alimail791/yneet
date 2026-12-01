@@ -1,6 +1,11 @@
+import { T, BADGES } from "./translations.mjs";
+
 // The weekly promo posters for Instagram + Facebook (posted from the YNeet accounts).
-//   Friday 7 PM IST  → the next YNeet poster
-//   Sunday 7 PM IST  → the next ClassCoach poster
+//   Friday 7 PM IST    → the next YNeet poster
+//   Sunday 7 PM IST    → the next ClassCoach poster
+//   Wednesday 7 PM IST → one of that week's two posters again, in Tamil or Hindi
+//                        (4-week cycle: Tamil YNeet, Hindi YNeet, Tamil ClassCoach,
+//                        Hindi ClassCoach; translations in translations.mjs)
 // Each list rotates in order (week 1 → poster 1 …, then starts over), so nothing
 // repeats for about 4 months. Edit, add or reorder freely — but every claim must be
 // true on the live site (prices, trial length, numbers).
@@ -253,10 +258,25 @@ export function posterFor(site, dateIst) {
   return { ...s.list[i], index: i, site, siteName: s.name };
 }
 
+export const REGIONAL_DAY = 3; // Wednesday
+export const REGIONAL_START = "2026-12-09";
+const LANG_TAGS = { ta: ["NEETTamil", "TamilNadu", "Tamil"], hi: ["NEETHindi", "Hindi", "HindiMedium"] };
+
+// Wednesday's poster: the same week's Friday/Sunday feature, translated.
+export function regionalFor(dateIst) {
+  const weeks = Math.floor((Date.parse(`${dateIst}T00:00:00Z`) - EPOCH) / (7 * 864e5));
+  const lang = weeks % 2 === 0 ? "ta" : "hi";
+  const site = Math.floor(weeks / 2) % 2 === 0 ? "yneet" : "classcoach";
+  const p = posterFor(site, dateIst);
+  const t = T[site][lang][p.index];
+  return { ...p, ...t, lang, badge: BADGES[lang][p.audience], tags: [...p.tags, ...LANG_TAGS[lang]] };
+}
+
 export function captionFor(p) {
   const s = SITES[p.site];
   const plain = (t) => t.replace(/\*/g, "").replace(/\n/g, " ");
   const tags = [...new Set([...s.baseTags, ...p.tags])].map((t) => `#${t}`).join(" ");
+  if (p.lang) return [plain(p.headline), "", p.sub, "", ...p.points.map((x) => `✅ ${x}`), "", `👉 ${p.cta}: ${p.url}`, p.badge, "", tags].join("\n").slice(0, 2200);
   return [
     `${plain(p.headline)}`,
     "",

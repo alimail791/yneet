@@ -1,6 +1,6 @@
 // Weekly promo posters → YNeet's Instagram + Facebook Page.
-// Renders the coming Friday's YNeet poster and Sunday's ClassCoach poster (JPEG,
-// 1080×1350) and sends them to www.yneet.in's backend, which posts each at 7 PM IST.
+// Renders the coming Friday's YNeet poster, Sunday's ClassCoach poster and
+// Wednesday's Tamil/Hindi poster (JPEG, 1080×1350) and sends them to www.yneet.in's backend, which posts each at 7 PM IST.
 //
 //   node weekly.mjs                     render + send the next Friday/Sunday posters
 //   node weekly.mjs --no-upload         render only (files in out/)
@@ -9,7 +9,7 @@
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "playwright-core";
-import { SITES, posterFor, captionFor } from "./posters.mjs";
+import { SITES, posterFor, captionFor, regionalFor, REGIONAL_DAY, REGIONAL_START } from "./posters.mjs";
 import { posterHtml } from "./template.mjs";
 
 const args = process.argv.slice(2);
@@ -33,6 +33,13 @@ function upcomingSlots(today) {
       slots.push({ site, date: d });
       break;
     }
+  }
+  for (let n = 0; n < 8; n++) {
+    const d = addDays(today, n);
+    if (new Date(`${d}T00:00:00Z`).getUTCDay() !== REGIONAL_DAY || d < REGIONAL_START) continue;
+    if (publishAt(d) - Date.now() < 30 * 60e3) continue;
+    slots.push({ site: regionalFor(d).site, date: d, regional: true });
+    break;
   }
   return slots.sort((a, b) => a.date.localeCompare(b.date));
 }
@@ -69,6 +76,7 @@ async function main() {
   const items = [];
   if (flag("--all")) {
     for (const [site, s] of Object.entries(SITES)) s.list.forEach((_, i) => items.push({ site, date: addDays("2026-12-04", (site === "yneet" ? 0 : 2) + 7 * i) }));
+    for (let i = 0; i < 8; i++) items.push({ date: addDays(REGIONAL_START, 7 * i), regional: true });
   } else {
     items.push(...upcomingSlots(today));
   }
@@ -76,13 +84,13 @@ async function main() {
   const rendered = [];
   try {
     for (const s of items) {
-      const p = posterFor(s.site, s.date);
-      const file = path.join(OUT, `${s.date}-${s.site}-${String(p.index + 1).padStart(2, "0")}.jpg`);
+      const p = s.regional ? regionalFor(s.date) : posterFor(s.site, s.date);
+      const file = path.join(OUT, `${s.date}-${p.site}${p.lang ? `-${p.lang}` : ""}-${String(p.index + 1).padStart(2, "0")}.jpg`);
       await render(browser, p, file);
       const caption = captionFor(p);
       await writeFile(file.replace(/\.jpg$/, ".txt"), caption);
-      rendered.push({ file, meta: { key: `${s.date}|${s.site}`, site: s.site, date: s.date, label: p.label, audience: p.audience, caption, publishAt: publishAt(s.date).toISOString() } });
-      console.log(`Rendered ${path.basename(file)} — ${p.siteName}: ${p.label} (for ${p.audience})`);
+      rendered.push({ file, meta: { key: `${s.date}|${p.site}`, site: p.site, lang: p.lang || "en", date: s.date, label: p.label, audience: p.audience, caption, publishAt: publishAt(s.date).toISOString() } });
+      console.log(`Rendered ${path.basename(file)} — ${p.siteName}${p.lang ? ` [${p.lang}]` : ""}: ${p.label} (${p.badge || `for ${p.audience}`})`);
     }
   } finally { await browser.close(); }
 

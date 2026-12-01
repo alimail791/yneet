@@ -1,7 +1,8 @@
 # Weekly promo posters
 
-`.github/workflows/weekly-posters.yml` runs every Thursday evening and makes two 1080×1350 posters:
+`.github/workflows/weekly-posters.yml` runs on Tuesday and Thursday evenings and makes three 1080×1350 posters a week:
 
+- **Wednesday 7 PM IST** — that week's YNeet or ClassCoach feature again, in Tamil or Hindi (4-week cycle: Tamil YNeet, Hindi YNeet, Tamil ClassCoach, Hindi ClassCoach; text in `translations.mjs`)
 - **Friday 7 PM IST** — the next YNeet feature (students, parents, schools, coaching centres)
 - **Sunday 7 PM IST** — the next ClassCoach feature (teachers, tutors, coaching centres, schools, parents, students)
 
