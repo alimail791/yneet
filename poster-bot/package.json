@@ -1,0 +1,14 @@
+{
+  "name": "yneet-poster-bot",
+  "private": true,
+  "type": "module",
+  "description": "Weekly YNeet (Friday) and ClassCoach (Sunday) promo posters for YNeet's Instagram and Facebook Page.",
+  "scripts": {
+    "weekly": "node weekly.mjs",
+    "preview": "node weekly.mjs --all"
+  },
+  "dependencies": {
+    "playwright-core": "^1.48.0"
+  },
+  "engines": { "node": ">=20" }
+}

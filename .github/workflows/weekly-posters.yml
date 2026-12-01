@@ -1,0 +1,61 @@
+# Weekly promo posters (poster-bot/) → YNeet's Instagram + Facebook Page.
+#   Friday 7 PM IST: next YNeet poster   ·   Sunday 7 PM IST: next ClassCoach poster
+# Posters are made ahead of time and sent to www.yneet.in's backend, which posts
+# each one at 7 PM (raiseacademy repo: backend/utils/socialPosters.js).
+#
+# Uses the same BOOKS_UPLOAD_KEY secret as the daily Shorts. GitHub often starts
+# scheduled jobs late, so the first run is Thursday evening; the others are backups
+# (the site keeps one poster per day per site, and never re-posts one already out).
+name: Weekly promo posters
+
+on:
+  schedule:
+    - cron: "17 14 * * 4" # Thu 19:47 IST → Friday + Sunday posters
+    - cron: "37 2 * * 5"  # Fri 08:07 IST backup
+    - cron: "17 14 * * 6" # Sat 19:47 IST backup (Sunday)
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Send to the site (posts at 7 PM)"
+        type: boolean
+        default: true
+      all:
+        description: "Preview every poster (no upload)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: weekly-posters
+  cancel-in-progress: false
+
+jobs:
+  posters:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: poster-bot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install fonts
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-inter fonts-noto-core >/dev/null
+      - run: npm install --no-audit --no-fund
+      - name: Render and send
+        env:
+          RAISE_API: ${{ vars.RAISE_API }}
+          BOOKS_UPLOAD_KEY: ${{ secrets.BOOKS_UPLOAD_KEY }}
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          ARGS=""
+          if [ "${{ inputs.all }}" = "true" ]; then ARGS="--all"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.upload }}" != "true" ]; then ARGS="--no-upload"; fi
+          node weekly.mjs $ARGS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: promo-posters-${{ github.run_number }}
+          path: poster-bot/out/
+          retention-days: 14
