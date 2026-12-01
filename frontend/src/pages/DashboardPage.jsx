@@ -7,6 +7,7 @@ import { useAuth } from "../context/AuthContext";
 import useCountdown from "../hooks/useCountdown";
 import TodayCards from "../components/home/TodayCards";
 import TodayPlan from "../components/home/TodayPlan";
+import ParentPrompt from "../components/ParentPrompt";
 ChartJS.register(LineElement, PointElement, LinearScale, CategoryScale, Filler, Tooltip);
 
 const MOTIVATIONS = [
@@ -78,6 +79,7 @@ export default function DashboardPage() {
     <div>
       <TodayPlan today={today} name={user?.name?.split(" ")[0]} />
       <TodayCards />
+      <ParentPrompt />
       {/* Free weekly All-India mock (every Sunday). */}
       {!["6th", "7th", "8th"].includes(user?.profile?.class) && <div className="card mb-4" style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", borderLeft: "4px solid var(--amber)" }}>
         <span style={{ fontSize: 14 }}><strong>🏆 All-India NEET Mock</strong> — {new Date().getDay() === 0 ? "live today! Take it and see your rank" : "every Sunday, free. See your All-India rank"}</span>

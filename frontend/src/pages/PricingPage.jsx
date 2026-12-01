@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import api from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import { isAppMode } from "../utils/appMode";
+import { AskParentButton } from "../components/ParentPrompt";
 
 const loadRazorpayScript = () =>
   new Promise((resolve) => {
@@ -191,6 +192,15 @@ export default function PricingPage() {
               <button className="btn btn-blue btn-sm" onClick={() => navigate("/invite")}>Invite friends</button>
               <button className="btn btn-outline btn-sm" onClick={() => navigate("/")}>Free test</button>
             </span>
+          </div>
+        )}
+
+        {!tier?.free && (
+          <div className="card" style={{ maxWidth: 520, margin: "0 auto 20px", padding: "14px 18px", textAlign: "left", display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", justifyContent: "space-between", borderLeft: "4px solid #25D366" }}>
+            <span style={{ fontSize: 14, color: "var(--text2)" }}>
+              👨‍👩‍👧 <strong>Parents paying?</strong> Send them your progress and a safe payment link on WhatsApp. No login needed.
+            </span>
+            <AskParentButton style={{ padding: "8px 14px", fontSize: 13 }} />
           </div>
         )}
 

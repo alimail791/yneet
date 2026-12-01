@@ -114,6 +114,18 @@ router.post("/parent-contact", async (req, res) => {
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 
+// POST /api/v1/internal/parent-status { userIds: [] } — last activity, plan and the
+// parent payment link, for Raise Academy's parent WhatsApp alerts.
+router.post("/parent-status", async (req, res) => {
+  try {
+    const { parentStatus } = require("../utils/parentPay");
+    const ids = (Array.isArray(req.body?.userIds) ? req.body.userIds : []).slice(0, 500).map(String);
+    const out = {};
+    for (const id of ids) out[id] = await parentStatus(id).catch(() => null);
+    res.json({ success: true, students: out });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
 // POST /api/v1/internal/parent-report { userId } — this week's numbers + WhatsApp text
 router.post("/parent-report", async (req, res) => {
   try {

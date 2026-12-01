@@ -1,6 +1,6 @@
 const router = require("express").Router();
 const { protect } = require("../middleware/auth");
-const { updateProfile, getReferralInfo, getParentReport, setParentEmail, emailParentReportNow, moveToNextClass, getParentPhone, setParentPhone } = require("../controllers/userController");
+const { updateProfile, getReferralInfo, getParentReport, setParentEmail, emailParentReportNow, moveToNextClass, getParentPhone, setParentPhone, getParentPayLink } = require("../controllers/userController");
 router.use(protect);
 router.put("/profile", updateProfile);
 router.get("/referral", getReferralInfo);
@@ -16,6 +16,7 @@ router.post("/parent-report/email", emailParentReportNow);
 router.post("/next-class", moveToNextClass);
 router.get("/parent-phone", getParentPhone);
 router.put("/parent-phone", setParentPhone);
+router.get("/parent-pay-link", getParentPayLink);
 const verify = require("../controllers/verifyController");
 router.get("/verify", verify.status);
 router.post("/verify/whatsapp/send", verify.sendWhatsApp);

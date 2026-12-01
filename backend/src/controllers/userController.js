@@ -118,3 +118,29 @@ exports.setParentPhone = async (req, res) => {
   try { res.json({ success: true, parentPhone: await require("../utils/accountTools").parentPhone(req.user.id, String(req.body?.parentPhone || "")) }); }
   catch (err) { res.status(err.status || 500).json({ success: false, message: err.message }); }
 };
+
+// GET /api/v1/user/parent-pay-link — "Ask parent to pay": a payment link the parent
+// can open without logging in, plus a ready WhatsApp message with this week's numbers.
+exports.getParentPayLink = async (req, res) => {
+  try {
+    const { payUrl, planOf } = require("../utils/parentPay");
+    const stats = await buildParentReport(req.user.id).catch(() => null);
+    const plan = planOf(req.user.subscription, req.user.profile?.class);
+    const url = payUrl(req.user.id);
+    const end = plan.endDate ? new Date(plan.endDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }) : "";
+    const lines = [
+      "Hi, I'm preparing for NEET on YNeet 📚",
+      stats ? `This week: ${stats.activeDays}/7 study days, ${stats.tests} test${stats.tests === 1 ? "" : "s"}${stats.avgPct != null ? `, average ${stats.avgPct}%` : ""}.` : "",
+      plan.active ? `My ${plan.trial ? "free trial" : "plan"} ends on ${end}.` : `My ${req.user.subscription?.plan?.startsWith?.("TRIAL") ? "free trial has" : "plan has"} ended.`,
+      "Can you please continue it for me? You can see my progress and pay safely here (no login needed):",
+      url,
+    ].filter(Boolean);
+    let parentPhone = null;
+    try { parentPhone = await require("../utils/accountTools").parentPhone(req.user.id); }
+    catch { /* the student picks the contact in WhatsApp instead */ }
+    res.json({ success: true, url, text: lines.join("\n"), parentPhone });
+  } catch (err) {
+    console.error("parent-pay-link:", err.message);
+    res.status(500).json({ success: false, message: "Could not make the link. Try again." });
+  }
+};

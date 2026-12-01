@@ -114,35 +114,99 @@ exports.createCheckout = async (req, res) => {
     if (tierFor(req.user.profile?.class).free) {
       return res.status(400).json({ success: false, message: "YNeet is free for Class 6–8 — no payment needed." });
     }
-    const amount = getAmountPaise(req.user.profile?.class, months);
-    const order = await razorpay.orders.create({
-      amount,
-      currency: "INR",
-      receipt: `yneet_${req.user.id}_${Date.now()}`,
-      notes: { userId: req.user.id, plan, months: String(months) },
-    });
-
-    // Only the pending order id is stored here — the student's current plan
-    // (e.g. an active trial) stays untouched until the payment is verified.
-    await prisma.subscription.update({
-      where: { userId: req.user.id },
-      data: { razorpayOrderId: order.id },
-    });
-
-    res.json({
-      success: true,
-      orderId: order.id,
-      amount,
-      currency: "INR",
-      keyId: process.env.RAZORPAY_KEY_ID,
-      plan,
-      months,
-    });
+    res.json({ success: true, ...(await createOrderFor(req.user, plan, months)) });
   } catch (err) {
     console.error("createCheckout error:", err);
     res.status(500).json({ success: false, message: "Could not start checkout" });
   }
 };
+
+// Checks a Razorpay payment for `userId` and activates the plan bought in that
+// order. Used by the student's own checkout and by the parent payment link
+// (routes/parentPay.js). Returns { ok, status, message, subscription }.
+async function activatePaidOrder(userId, { razorpay_order_id, razorpay_payment_id, razorpay_signature } = {}) {
+  if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+    return { ok: false, status: 400, message: "Missing payment verification fields" };
+  }
+
+  const expected = crypto
+    .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+    .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+    .digest("hex");
+
+  if (expected !== razorpay_signature) {
+    return { ok: false, status: 400, message: "Payment signature verification failed" };
+  }
+
+  const existing = await prisma.subscription.findUnique({ where: { userId } });
+  if (!existing || existing.razorpayOrderId !== razorpay_order_id) {
+    return { ok: false, status: 400, message: "Order mismatch" };
+  }
+
+  // Months and amount come from the Razorpay order itself (set at checkout).
+  const order = await razorpay.orders.fetch(razorpay_order_id);
+  if (String(order.notes?.userId) !== String(userId)) {
+    return { ok: false, status: 400, message: "Order mismatch" };
+  }
+  const months = monthsOf(order.notes?.months);
+  const extending = isActiveSub(existing);
+  const startDate = extending ? existing.startDate || new Date() : new Date();
+  const endDate = monthlyEndDate(months, existing);
+
+  const subscription = await prisma.subscription.update({
+    where: { userId },
+    data: {
+      plan: "MONTHLY",
+      amount: order.amount,
+      status: "active",
+      startDate,
+      endDate,
+      razorpayPaymentId: razorpay_payment_id,
+      razorpaySignature: razorpay_signature,
+      expiryReminderSent: false,
+    },
+  });
+
+  // Refer & Earn: +15 days to whoever referred this student (once).
+  await grantReferralReward(userId).catch((e) => console.warn("Referral reward failed:", e.message));
+
+  // Best-effort: let Raise Academy know this student now has an active YNeet plan,
+  // so their Raise Academy dashboard button can say "Continue" instead of "Start".
+  try {
+    const base = process.env.RAISE_ACADEMY_API_URL;
+    if (base && process.env.INTERNAL_SERVICE_KEY) {
+      await axios.post(
+        `${base}/auth/internal/yneet-subscription`,
+        { userId, subscribed: true },
+        { headers: { "X-Internal-Key": process.env.INTERNAL_SERVICE_KEY }, timeout: 5000 }
+      );
+    }
+  } catch (e) {
+    console.warn("Could not sync subscription flag back to Raise Academy:", e.message);
+  }
+
+  return { ok: true, subscription };
+}
+
+// Creates a Razorpay order for `months` of the student's class tier and remembers
+// it as the pending order. Shared by the student's checkout and the parent link.
+async function createOrderFor(user, plan, months, extraNotes = {}) {
+  const amount = getAmountPaise(user.profile?.class, months);
+  const order = await razorpay.orders.create({
+    amount,
+    currency: "INR",
+    receipt: `yneet_${user.id}_${Date.now()}`.slice(0, 40),
+    notes: { userId: user.id, plan, months: String(months), ...extraNotes },
+  });
+  // Only the pending order id is stored — the current plan (e.g. an active trial)
+  // stays untouched until the payment is verified.
+  await prisma.subscription.upsert({
+    where: { userId: user.id },
+    update: { razorpayOrderId: order.id },
+    create: { userId: user.id, razorpayOrderId: order.id },
+  });
+  return { orderId: order.id, amount, currency: "INR", keyId: process.env.RAZORPAY_KEY_ID, plan, months };
+}
 
 // POST /api/v1/subscription/verify
 // { razorpay_order_id, razorpay_payment_id, razorpay_signature }
@@ -150,68 +214,9 @@ exports.createCheckout = async (req, res) => {
 // correct end date for the plan that was purchased.
 exports.verifyPayment = async (req, res) => {
   try {
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
-    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
-      return res.status(400).json({ success: false, message: "Missing payment verification fields" });
-    }
-
-    const expected = crypto
-      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
-      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
-      .digest("hex");
-
-    if (expected !== razorpay_signature) {
-      return res.status(400).json({ success: false, message: "Payment signature verification failed" });
-    }
-
-    const existing = await prisma.subscription.findUnique({ where: { userId: req.user.id } });
-    if (!existing || existing.razorpayOrderId !== razorpay_order_id) {
-      return res.status(400).json({ success: false, message: "Order mismatch" });
-    }
-
-    // Months and amount come from the Razorpay order itself (set at checkout).
-    const order = await razorpay.orders.fetch(razorpay_order_id);
-    if (String(order.notes?.userId) !== String(req.user.id)) {
-      return res.status(400).json({ success: false, message: "Order mismatch" });
-    }
-    const months = monthsOf(order.notes?.months);
-    const extending = isActiveSub(existing);
-    const startDate = extending ? existing.startDate || new Date() : new Date();
-    const endDate = monthlyEndDate(months, existing);
-
-    const subscription = await prisma.subscription.update({
-      where: { userId: req.user.id },
-      data: {
-        plan: "MONTHLY",
-        amount: order.amount,
-        status: "active",
-        startDate,
-        endDate,
-        razorpayPaymentId: razorpay_payment_id,
-        razorpaySignature: razorpay_signature,
-        expiryReminderSent: false,
-      },
-    });
-
-    // Refer & Earn: +15 days to whoever referred this student (once).
-    await grantReferralReward(req.user.id).catch((e) => console.warn("Referral reward failed:", e.message));
-
-    // Best-effort: let Raise Academy know this student now has an active YNeet plan,
-    // so their Raise Academy dashboard button can say "Continue" instead of "Start".
-    try {
-      const base = process.env.RAISE_ACADEMY_API_URL;
-      if (base && process.env.INTERNAL_SERVICE_KEY) {
-        await axios.post(
-          `${base}/auth/internal/yneet-subscription`,
-          { userId: req.user.id, subscribed: true },
-          { headers: { "X-Internal-Key": process.env.INTERNAL_SERVICE_KEY }, timeout: 5000 }
-        );
-      }
-    } catch (e) {
-      console.warn("Could not sync subscription flag back to Raise Academy:", e.message);
-    }
-
-    res.json({ success: true, subscription });
+    const r = await activatePaidOrder(req.user.id, req.body || {});
+    if (!r.ok) return res.status(r.status).json({ success: false, message: r.message });
+    res.json({ success: true, subscription: r.subscription });
   } catch (err) {
     console.error("verifyPayment error:", err);
     res.status(500).json({ success: false, message: "Payment verification failed" });
@@ -220,3 +225,7 @@ exports.verifyPayment = async (req, res) => {
 
 // exported for tests
 exports._internal = { monthlyEndDate, trialEligible, trialWindow, monthsOf, endOfMonth };
+exports.activatePaidOrder = activatePaidOrder;
+exports.createOrderFor = createOrderFor;
+exports.PLANS = PLANS;
+exports.monthsOf = monthsOf;
