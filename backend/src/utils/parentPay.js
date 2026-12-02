@@ -65,6 +65,7 @@ async function parentStatus(userId) {
     plan: planOf(user.subscription, user.profile?.class),
     payUrl: payUrl(userId),
     addParentUrl: addParentUrl(userId),
+    referralUrl: user.referralCode ? `${(process.env.RAISE_ACADEMY_FRONTEND_URL || "https://www.yneet.in").replace(/\/$/, "")}/register?ref=${user.referralCode}` : null,
   };
 }
 
