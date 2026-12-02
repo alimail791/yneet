@@ -114,6 +114,42 @@ router.post("/parent-contact", async (req, res) => {
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
 
+// POST /api/v1/internal/growth { from, to } (ISO) — numbers for Raise Academy's weekly
+// growth summary: payments (from Razorpay, incl. how many a parent paid via the
+// parent link), trials started, students who practised and tests taken.
+router.post("/growth", async (req, res) => {
+  try {
+    const from = new Date(req.body?.from), to = new Date(req.body?.to);
+    if (isNaN(from) || isNaN(to)) return res.status(400).json({ success: false, message: "from/to required" });
+    const { PrismaClient } = require("@prisma/client");
+    const prisma = new PrismaClient();
+    let payments = { count: 0, revenue: 0, byParent: 0, byMonths: {}, error: null };
+    try {
+      const Razorpay = require("razorpay");
+      const rzp = new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET });
+      for (let skip = 0; skip < 1000; skip += 100) {
+        const page = await rzp.orders.all({ from: Math.floor(from / 1000), to: Math.floor(to / 1000), count: 100, skip });
+        for (const o of page.items || []) {
+          if (o.status !== "paid" || !o.notes?.userId) continue;
+          payments.count++; payments.revenue += o.amount_paid / 100;
+          if (o.notes.payer === "parent") payments.byParent++;
+          const m = String(o.notes.months || "1"); payments.byMonths[m] = (payments.byMonths[m] || 0) + 1;
+        }
+        if ((page.items || []).length < 100) break;
+      }
+    } catch (e) { payments.error = e.message; }
+    const range = { gte: from, lt: to };
+    const [trials, attempts, practisers, quizzers] = await Promise.all([
+      prisma.subscription.count({ where: { plan: { startsWith: "TRIAL" }, startDate: range } }),
+      prisma.attempt.count({ where: { status: "submitted", submittedAt: range } }),
+      prisma.attempt.findMany({ where: { status: "submitted", submittedAt: range }, select: { userId: true }, distinct: ["userId"] }),
+      prisma.quizResult.findMany({ where: { createdAt: range }, select: { userId: true }, distinct: ["userId"] }),
+    ]);
+    const active = new Set([...practisers, ...quizzers].map((x) => x.userId)).size;
+    res.json({ success: true, payments, trials, tests: attempts, activeStudents: active });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
 // POST /api/v1/internal/parent-status { userIds: [] } — last activity, plan and the
 // parent payment link, for Raise Academy's parent WhatsApp alerts.
 router.post("/parent-status", async (req, res) => {
