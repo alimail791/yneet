@@ -44,6 +44,7 @@ import { hasActivePlan, isJunior, isJuniorFree, isSeniorFree } from "./utils/pla
 import FreeHome from "./components/home/FreeHome";
 import ChallengePage from "./pages/ChallengePage";
 import ParentPayPage from "./pages/ParentPayPage";
+import AddParentPage from "./pages/AddParentPage";
 import AllIndiaPage from "./pages/AllIndiaPage";
 import AdminLayout          from "./components/admin/AdminLayout";
 import AdminSummaryPage     from "./pages/admin/AdminSummaryPage";
@@ -138,6 +139,7 @@ export default function App() {
       {/* Challenge a friend: public link shared on WhatsApp (no login needed to view). */}
       <Route path="/c/:attemptId" element={<ChallengePage />} />
       <Route path="/pay/:token" element={<ParentPayPage />} />
+      <Route path="/add-parent/:token" element={<AddParentPage />} />
       <Route path="/creator/apply" element={<CreatorAuthPage mode="apply" />} />
       <Route path="/creator/login" element={<CreatorAuthPage mode="login" />} />
       <Route path="/creator/forgot" element={<CreatorForgotPage />} />

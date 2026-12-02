@@ -38,6 +38,7 @@ app.use("/api/v1/weightage", require("./routes/weightage"));
 app.use("/api/v1/leaderboard", require("./routes/leaderboard"));
 app.use("/api/v1/subscription", require("./routes/subscription"));
 app.use("/api/v1/parent-pay", require("./routes/parentPay")); // public: parent pays for a student (no login)
+app.use("/api/v1/add-parent", require("./routes/addParent")); // public: add a parent's WhatsApp (no login)
 app.use("/api/v1/content",   require("./routes/content"));
 app.use("/api/v1/shorts",    require("./routes/shorts"));
 app.use("/api/v1/creator",   require("./routes/creator"));

@@ -9,20 +9,23 @@ const { tierFor } = require("./pricing");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const secret = () => process.env.PARENT_PAY_SECRET || `${process.env.JWT_SECRET}::parent-pay`;
-const sig = (userId) => crypto.createHmac("sha256", secret()).update(String(userId)).digest("base64url").slice(0, 16);
+// purpose "" = payment link; "add-parent" = the "add your parent's WhatsApp" link
+// (a different signature, so one link can't be used as the other).
+const sig = (userId, purpose = "") => crypto.createHmac("sha256", secret()).update(purpose ? `${purpose}:${userId}` : String(userId)).digest("base64url").slice(0, 16);
 
-const payToken = (userId) => `${userId}.${sig(userId)}`;
-function userIdFromToken(token) {
+const payToken = (userId, purpose = "") => `${userId}.${sig(userId, purpose)}`;
+function userIdFromToken(token, purpose = "") {
   const t = String(token || "");
   const i = t.lastIndexOf(".");
   if (i < 1) return null;
   const userId = t.slice(0, i), s = t.slice(i + 1);
-  const want = sig(userId);
+  const want = sig(userId, purpose);
   if (s.length !== want.length || !crypto.timingSafeEqual(Buffer.from(s), Buffer.from(want))) return null;
   return userId;
 }
 const appBase = () => (process.env.FRONTEND_URL || "https://app.yneet.in").replace(/\/$/, "");
 const payUrl = (userId) => `${appBase()}/pay/${payToken(userId)}`;
+const addParentUrl = (userId) => `${appBase()}/add-parent/${payToken(userId, "add-parent")}`;
 
 const planOf = (sub, classLevel) => {
   const now = new Date();
@@ -61,7 +64,8 @@ async function parentStatus(userId) {
     inactiveDays: Math.floor((Date.now() - new Date(last || user.createdAt).getTime()) / DAY_MS),
     plan: planOf(user.subscription, user.profile?.class),
     payUrl: payUrl(userId),
+    addParentUrl: addParentUrl(userId),
   };
 }
 
-module.exports = { payToken, userIdFromToken, payUrl, planOf, lastActiveAt, parentStatus };
+module.exports = { payToken, userIdFromToken, payUrl, addParentUrl, planOf, lastActiveAt, parentStatus };
