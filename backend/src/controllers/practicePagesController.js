@@ -62,6 +62,11 @@ const canonical = (subject, chapter) => {
   return { key: keyOf(CANON[subject]?.[k] || chapter), name: CANON[subject]?.[k] || null };
 };
 
+// Questions that only make sense with a picture ("connected as shown", "in the figure")
+// can't be shown on the website, which has no diagrams: leave them off every public page.
+const NEEDS_FIGURE = /<img|https?:\/\/|\[image|\bas shown\b|shown (?:below|above|here|alongside)|figure shown|diagram (?:given|shown|below)|given (?:figure|graph|diagram|circuit)|shown in (?:the )?(?:figure|graph|diagram|circuit)|(?:in|from|of) the (?:following |given )?(?:figure|fig\.|diagram|graph|circuit)\b|following (?:figure|diagram|graph|circuit)|\bfig\.\s*\d/i;
+const needsFigure = (q) => [q.questionText, q.optionA, q.optionB, q.optionC, q.optionD].some((t) => NEEDS_FIGURE.test(String(t || "")));
+
 let cache = null;
 
 async function build() {
@@ -104,7 +109,7 @@ async function build() {
     const pyqs = g.qs.filter((q) => q.isPYQ);
     // Stable order so pages don't change on every build: PYQs newest year first, then id.
     const order = (a, b) => (b.isPYQ - a.isPYQ) || ((b.pyqYear || 0) - (a.pyqYear || 0)) || (a.id < b.id ? -1 : 1);
-    const free = [...g.qs].sort(order).slice(0, FREE_PER_CHAPTER).map((q) => ({
+    const free = [...g.qs].filter((q) => !needsFigure(q)).sort(order).slice(0, FREE_PER_CHAPTER).map((q) => ({
       id: q.id, topic: q.topic, question: q.questionText,
       // correctOpt is 0-based in the bank (A = 0); the website expects 1-based.
       options: [q.optionA, q.optionB, q.optionC, q.optionD], answer: q.correctOpt + 1,
@@ -234,7 +239,7 @@ async function attachWeightage(chapters, groups) {
 // NEET PYQ books (books/ in this repo): every real NEET PYQ per chapter, in
 // NCERT order. CBSE board PYQs (imported with ids starting "pyq") are left out,
 // as are questions that need a figure.
-const NEEDS_FIGURE = /<img|https?:\/\/|\[image|figure shown|diagram (?:given|shown|below)|given (?:figure|graph|diagram)|shown in (?:the )?(?:figure|graph|diagram)/i;
+
 function bookChapters(chapters, groups) {
   const out = [];
   for (const c of chapters) {
@@ -243,7 +248,7 @@ function bookChapters(chapters, groups) {
     const qs = g.qs
       .filter((q) => q.isPYQ && q.pyqYear && !String(q.id).startsWith("pyq"))
       .filter((q) => [q.optionA, q.optionB, q.optionC, q.optionD].every((o) => String(o || "").trim()) && q.correctOpt >= 0 && q.correctOpt <= 3)
-      .filter((q) => ![q.questionText, q.optionA, q.optionB, q.optionC, q.optionD].some((t) => NEEDS_FIGURE.test(String(t))))
+      .filter((q) => !needsFigure(q))
       .sort((a, b) => (b.pyqYear - a.pyqYear) || (a.id < b.id ? -1 : 1))
       .map((q) => ({
         year: q.pyqYear, topic: q.topic || "", question: q.questionText,
@@ -278,7 +283,7 @@ const pageWorthy = (q, minExplanation = MIN_EXPLANATION) =>
   String(q.explanation || "").trim().length >= minExplanation &&
   [q.optionA, q.optionB, q.optionC, q.optionD].every((o) => String(o || "").trim()) &&
   q.correctOpt >= 0 && q.correctOpt <= 3 &&
-  ![q.questionText, q.optionA, q.optionB, q.optionC, q.optionD].some((t) => /<img|https?:\/\/|\[image|figure shown|diagram (?:given|shown|below)/i.test(String(t)));
+  !needsFigure(q);
 
 // The URL carries the first words of the question (what students search for)
 // plus the id, which is what the page is looked up by.
