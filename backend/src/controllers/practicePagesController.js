@@ -70,7 +70,7 @@ async function build() {
     select: {
       id: true, subject: true, chapter: true, topic: true, questionText: true,
       optionA: true, optionB: true, optionC: true, optionD: true, correctOpt: true,
-      explanation: true, isPYQ: true, pyqYear: true, classLevel: true,
+      explanation: true, isPYQ: true, pyqYear: true, classLevel: true, createdAt: true,
     },
   });
 
@@ -184,6 +184,7 @@ async function buildSchool() {
         id: q.id, slug: questionSlug(q), classNum, subject: q.subject, chapter: ch.chapter, chapterSlug: slug,
         topic: q.topic, question: q.questionText, options: [q.optionA, q.optionB, q.optionC, q.optionD],
         answer: q.correctOpt + 1, explanation: q.explanation, pyqYear: null,
+        datePublished: q.createdAt ? new Date(q.createdAt).toISOString() : null,
       }));
       pages.push(...list);
       summary.push({ subject: ch.subject, chapter: ch.chapter, slug, count: list.length });
@@ -290,6 +291,7 @@ const questionPage = (q, c) => ({
   topic: q.topic, question: q.questionText,
   options: [q.optionA, q.optionB, q.optionC, q.optionD], answer: q.correctOpt + 1, // bank is 0-based, website 1-based
   explanation: q.explanation, pyqYear: q.isPYQ ? q.pyqYear || null : null, boardYear: q.boardYear || null,
+  datePublished: q.createdAt ? new Date(q.createdAt).toISOString() : null,
 });
 
 // Same-chapter neighbours for "More questions" links on a question page.
