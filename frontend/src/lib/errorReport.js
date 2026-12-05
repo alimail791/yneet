@@ -1,3 +1,4 @@
+import { apiBase } from "../utils/brand";
 // Crash reporting without a third-party service: errors in students' browsers
 // (and in the Android app, which loads this site) are sent to the API and
 // appear in the Railway logs of the YNeet API service, tagged [client-error].
@@ -21,7 +22,7 @@ export function reportError(kind, error, extra = {}) {
       app: /android-app:\/\//.test(document.referrer) || sessionStorage.getItem("yneet_app_mode") === "1",
       ...extra,
     });
-    const url = `${import.meta.env.VITE_API_URL || "/api/v1"}/public/client-error`;
+    const url = `${apiBase()}/public/client-error`;
     if (navigator.sendBeacon) navigator.sendBeacon(url, new Blob([body], { type: "text/plain" }));
     else fetch(url, { method: "POST", headers: { "Content-Type": "text/plain" }, body, keepalive: true }).catch(() => {});
   } catch { /* never let reporting break the page */ }
