@@ -75,7 +75,7 @@ async function main() {
   const today = opt("--date") || istToday();
   const items = [];
   if (flag("--all")) {
-    for (const [site, s] of Object.entries(SITES)) s.list.forEach((_, i) => items.push({ site, date: addDays("2026-12-04", (site === "yneet" ? 0 : 2) + 7 * i) }));
+    for (const [site, s] of Object.entries(SITES)) s.list.forEach((_, i) => items.push({ site, date: addDays("2026-12-04", ({ yneet: 0, flystudies: 1, classcoach: 2 }[site]) + 7 * i) }));
     for (let i = 0; i < 8; i++) items.push({ date: addDays(REGIONAL_START, 7 * i), regional: true });
   } else {
     items.push(...upcomingSlots(today));

@@ -20,6 +20,13 @@ const THEMES = {
     ink: "#211C15", accent: "#B4501C", soft: "#8C3C13", card: "#211C15", cardInk: "#FBF6EE", tick: "#E07A3F",
     brand: '<span class="mark">C</span><span class="logo">ClassCoach</span>',
   },
+  flystudies: {
+    fonts: "family=Poppins:wght@500;600;700;800",
+    head: "Poppins, sans-serif", body: 'Poppins, "Noto Sans", sans-serif',
+    bg: "linear-gradient(155deg, #0F1B2D 0%, #1E3A8A 100%)",
+    ink: "#FFFFFF", accent: "#F59E0B", soft: "#FCD34D", card: "#FFFFFF", cardInk: "#0F1B2D", tick: "#1D4ED8",
+    brand: '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0F1B2D" stroke="#F59E0B" stroke-width="1.5"/><path d="M9 52c5-6 10-8 15-6" fill="none" stroke="#93C5FD" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="1 4.5"/><path d="M11 31 53 12 43 50 32 41Z" fill="#F59E0B"/><path d="M32 41 53 12 27 37Z" fill="#B45309"/><path d="M27 37l5 4-3.5 7.5Z" fill="#FCD34D"/></svg><span class="logo">Fly<b>Studies</b></span>',
+  },
 };
 
 export function posterHtml(p) {
@@ -39,7 +46,7 @@ export function posterHtml(p) {
   .logo b { color: ${t.accent}; }
   .mark { width: 64px; height: 64px; border-radius: 50%; background: ${t.accent}; color: #FBF6EE; display: grid; place-items: center;
     font-family: ${t.head}; font-size: 38px; font-weight: 600; }
-  .aud { margin-left: auto; background: ${t.accent}; color: ${p.site === "yneet" ? "#14213D" : "#FBF6EE"}; font-weight: 700; font-size: 28px;
+  .aud { margin-left: auto; background: ${t.accent}; color: ${p.site === "classcoach" ? "#FBF6EE" : "#14213D"}; font-weight: 700; font-size: 28px;
     padding: 12px 26px; border-radius: 999px; white-space: nowrap; }
   .label { margin-top: 58px; font-size: 28px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: ${t.soft}; }
   h1 { font-family: ${p.lang ? `${t.head.split(",")[0]}, ${reg}, sans-serif` : t.head}; font-weight: 700; line-height: ${p.lang ? 1.22 : 1.04}; letter-spacing: ${p.lang ? 0 : -2}px; margin-top: 16px; text-wrap: balance; }
@@ -51,7 +58,7 @@ export function posterHtml(p) {
   .pt + .pt { margin-top: 22px; }
   .pt i { flex: 0 0 46px; height: 46px; border-radius: 50%; background: ${t.tick}; color: #fff; display: grid; place-items: center; font-style: normal; font-size: 28px; font-weight: 800; margin-top: -2px; }
   .cta { margin-top: 34px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-  .btn { background: ${t.accent}; color: ${p.site === "yneet" ? "#14213D" : "#FBF6EE"}; font-weight: 800; font-size: 36px; padding: 24px 38px; border-radius: 22px; white-space: nowrap; }
+  .btn { background: ${t.accent}; color: ${p.site === "classcoach" ? "#FBF6EE" : "#14213D"}; font-weight: 800; font-size: 36px; padding: 24px 38px; border-radius: 22px; white-space: nowrap; }
   .url { font-family: ${t.head}; font-weight: 700; font-size: 40px; text-align: right; overflow-wrap: anywhere; }
 </style></head><body><div class="wrap">
   <div class="top">${t.brand}<span class="aud">${esc(p.badge || `For ${p.audience}`)}</span></div>
