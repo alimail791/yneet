@@ -35,6 +35,7 @@ router.get("/growth", async (req, res) => {
 
 // Concept Map Monday + Brain Teaser Wednesday: AI drafts, approve, schedule.
 router.use("/weekly", require("./adminWeekly"));
+router.use("/partners", require("./adminPartners"));
 // Ask YNeet: the teacher's doubt queue.
 router.use("/doubts", require("./adminDoubts"));
 

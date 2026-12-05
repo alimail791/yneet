@@ -14,6 +14,7 @@ async function checkExpiringSubscriptions() {
       status: "active",
       expiryReminderSent: false,
       endDate: { lte: in3Days, gt: new Date() },
+      user: { partnerId: null }, // portal students: their partner's brand, not YNeet
     },
     include: { user: { select: { name: true, email: true } } },
   });
@@ -36,6 +37,7 @@ async function sendParentDigests() {
   const profiles = await prisma.profile.findMany({
     where: {
       parentEmail: { not: null },
+      user: { partnerId: null },
       OR: [{ lastParentDigestSent: null }, { lastParentDigestSent: { lt: weekAgo } }],
     },
     select: { id: true, userId: true, parentEmail: true },
@@ -65,6 +67,7 @@ async function sendInactivityEmails() {
   const streaks = await prisma.streak.findMany({
     where: {
       lastActive: { lte: new Date(Date.now() - 5 * DAY_MS), gt: new Date(Date.now() - 6 * DAY_MS) },
+      user: { partnerId: null },
     },
     include: { user: { select: { name: true, email: true } } },
   });

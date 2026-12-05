@@ -33,6 +33,14 @@ model User {
   // here — see middleware/auth.js. Lets YNeet also enforce single-active-session,
   // in step with Raise Academy, without a network round-trip on every request.
   sessionId     String?
+  // White-label partner portals: a student who signed up on a partner's branded
+  // portal belongs to that partner and logs in there with phone + password
+  // (no Raise Academy account). Null for every normal YNeet student.
+  partnerId     String?
+  partner       Partner?  @relation(fields: [partnerId], references: [id], onDelete: SetNull)
+  passwordHash  String?
+  // Set by the partner (or admin) to switch a portal login off, e.g. for sharing.
+  blockedAt     DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   profile       Profile?
@@ -47,6 +55,8 @@ model User {
   quizItems     QuizItem[]
   studyPlan     StudyPlan?
   shortViews    ShortView[]
+  partnerDevices PartnerDevice[]
+  @@index([partnerId, phone])
   @@map("users")
 }
 model Profile {
@@ -422,4 +432,139 @@ model CreatorPayout {
   createdAt   DateTime  @default(now())
   @@index([creatorId, status])
   @@map("creator_payouts")
+}
+
+
+// ───────────────────────── White-label partners ─────────────────────────
+// A YouTuber / Instagram page / coaching teacher who resells YNeet tests under
+// their own brand on their own domain. Students pay the partner's price; YNeet
+// keeps platformFee per login per month; the rest is the partner's share.
+// All money is in PAISE in PartnerPayment / PartnerLedger / PartnerPayout.
+model Partner {
+  id               String    @id @default(cuid())
+  slug             String    @unique // <slug>.PORTAL_BASE_DOMAIN
+  name             String    // the person
+  brandName        String    // what students see
+  email            String    @unique
+  phone            String
+  passwordHash     String
+  platform         String?   // youtube | instagram | telegram | coaching | other
+  channelUrl       String?
+  followers        Int?
+  city             String?
+  status           String    @default("pending") // pending | approved | suspended
+  approvedAt       DateTime?
+  // split = Razorpay Route sends the share automatically · weekly = YNeet pays
+  // every Monday · credits = partner prepays logins and collects from students.
+  payoutMode       String    @default("weekly")
+  studentPrice     Int       @default(900) // rupees per login per month
+  platformFee      Int       @default(400) // rupees per login per month, kept by YNeet
+  trialDays        Int       @default(0)
+  razorpayAccountId String?  // Route linked account (acc_...), set by admin after KYC
+  pan              String?
+  upiId            String?
+  bankAccountName  String?
+  bankAccountNo    String?
+  bankIfsc         String?
+  // Branding
+  logoUrl          String?   @db.Text // https URL or a small data: URL
+  primaryColor     String    @default("#2563eb")
+  supportWhatsapp  String?
+  supportEmail     String?
+  about            String?   @db.Text
+  refundPolicy     String?   @db.Text
+  footerText       String?
+  customDomain     String?   @unique
+  domainVerifiedAt DateTime?
+  agreementAcceptedAt DateTime?
+  agreementIp      String?
+  // Password reset by emailed 6-digit code (stored hashed).
+  codeHash         String?
+  codeExpires      DateTime?
+  codeTries        Int       @default(0)
+  users            User[]
+  payments         PartnerPayment[]
+  ledger           PartnerLedger[]
+  payouts          PartnerPayout[]
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  @@map("partners")
+}
+
+// One Razorpay order: a student buying months on a portal, or a partner buying credits.
+model PartnerPayment {
+  id                String    @id @default(cuid())
+  partnerId         String
+  partner           Partner   @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  userId            String?
+  kind              String    // student | credits
+  months            Int       @default(1) // student: months bought · credits: logins bought
+  amount            Int       // paise, gross
+  platformFee       Int       // paise
+  gatewayFee        Int       @default(0) // paise (estimated, charged to the partner share)
+  partnerShare      Int       @default(0) // paise
+  payoutMode        String    // copy of the partner's mode at checkout
+  razorpayOrderId   String    @unique
+  razorpayPaymentId String?
+  status            String    @default("created") // created | paid | refunded
+  transferStatus    String?   // split mode: created | processed | failed | reversed
+  paidAt            DateTime?
+  createdAt         DateTime  @default(now())
+  ledger            PartnerLedger[]
+  @@index([partnerId, status])
+  @@map("partner_payments")
+}
+
+// Every rupee (paise) that moves for a partner. Balance owed to the partner =
+// sum(amount) of rows where owed = true and payoutId is null (weekly mode).
+// `logins` tracks prepaid credits (+ bought, − used).
+model PartnerLedger {
+  id         String    @id @default(cuid())
+  partnerId  String
+  partner    Partner   @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  paymentId  String?
+  payment    PartnerPayment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  payoutId   String?
+  payout     PartnerPayout?  @relation(fields: [payoutId], references: [id], onDelete: SetNull)
+  userId     String?
+  // collection | platform_fee | gateway_fee | partner_share | transfer | refund | credit_purchase | credit_use | adjustment
+  type       String
+  amount     Int       @default(0) // paise
+  logins     Int       @default(0)
+  owed       Boolean   @default(false) // counts toward the weekly payout balance
+  note       String?
+  createdAt  DateTime  @default(now())
+  @@index([partnerId, type])
+  @@index([partnerId, payoutId])
+  @@map("partner_ledger")
+}
+
+model PartnerPayout {
+  id          String    @id @default(cuid())
+  partnerId   String
+  partner     Partner   @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  periodStart DateTime
+  periodEnd   DateTime
+  amount      Int       // paise
+  status      String    @default("pending") // pending | paid
+  reference   String?   // UPI / bank UTR
+  paidAt      DateTime?
+  ledger      PartnerLedger[]
+  createdAt   DateTime  @default(now())
+  @@index([partnerId, status])
+  @@map("partner_payouts")
+}
+
+// Devices a portal login was used from — for spotting shared logins.
+model PartnerDevice {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deviceId  String
+  ip        String?
+  userAgent String?
+  firstSeen DateTime @default(now())
+  lastSeen  DateTime @default(now())
+  @@unique([userId, deviceId])
+  @@map("partner_devices")
 }

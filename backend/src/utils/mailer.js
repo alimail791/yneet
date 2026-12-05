@@ -31,11 +31,13 @@ const htmlToText = (html) => html
   .replace(/\n\s+/g, "\n")
   .trim();
 
-const send = async ({ to, subject, html }) => {
+const send = async ({ to, subject, html, from }) => {
   // WhatsApp sign-ups get a placeholder address on Raise Academy (<phone>@wa.yneet.in); never mail it.
   if (/@wa\.yneet\.in$/i.test(String(to || ""))) return;
+  // Partner-portal students get a placeholder <id>@partner.invalid address; never mail it.
+  if (/\.invalid$/i.test(String(to || ""))) return;
   const payload = {
-    from: process.env.RESEND_FROM_EMAIL || "YNeet <noreply@yneet.in>",
+    from: from || process.env.RESEND_FROM_EMAIL || "YNeet <noreply@yneet.in>",
     to, subject, html,
     text: htmlToText(html),
   };
@@ -172,4 +174,20 @@ const sendParentTrialEnding = async (parentEmail, t) => {
   });
 };
 
-module.exports = { sendParentTrialEnding, sendVerifyEmail, sendExpiryReminder, sendParentDigest, sendInactivityReminder, sendCreatorCode, sendCreatorSignupAlert };
+// ───────── White-label partner console (never says YNeet) ─────────
+// Sent from a neutral sender so partners and their students never see the YNeet name.
+const portalFrom = () => process.env.PORTAL_FROM_EMAIL || `${process.env.PORTAL_PLATFORM_NAME || "NEET Partner Portal"} <noreply@yneet.in>`;
+const sendPartnerCode = async (partner, code) => {
+  const name = process.env.PORTAL_PLATFORM_NAME || "NEET Partner Portal";
+  await send({
+    from: portalFrom(),
+    to: partner.email,
+    subject: `${code} is your ${name} password reset code`,
+    html: `<div style="${baseStyle}"><h1 style="color:#0f172a;font-size:22px">${escHtml(name)}</h1>
+      <p style="color:#475569;font-size:15px">Hi ${escHtml(partner.name)}, use this code to reset your password. It works for 15 minutes.</p>
+      <p style="font-size:32px;font-weight:800;letter-spacing:6px;color:#0f172a">${code}</p>
+      <p style="color:#94a3b8;font-size:13px">If you didn't ask for this, ignore this email.</p></div>`,
+  });
+};
+
+module.exports = { sendPartnerCode, escHtml, ADMIN_ALERT_EMAIL, sendParentTrialEnding, sendVerifyEmail, sendExpiryReminder, sendParentDigest, sendInactivityReminder, sendCreatorCode, sendCreatorSignupAlert };
