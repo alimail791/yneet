@@ -109,7 +109,7 @@ module.exports = function portalServer() {
       const title = partner ? `${partner.brandName} — NEET Test Series` : P.cfg.platformName();
       res.set("Cache-Control", "no-cache").type("html").send(brandHtml(html, {
         title,
-        description: partner ? `${partner.brandName} NEET mock tests, practice and analysis.` : "Launch your own branded NEET test series.",
+        description: partner ? `${partner.brandName}: mock tests, chapter tests, PYQs and analysis for NEET.` : "Launch your own branded NEET test series.",
         themeColor: P.hexColor(partner?.primaryColor) || "#2563eb",
         injected,
       }));

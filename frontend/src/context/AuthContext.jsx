@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import { raiseEntryUrl, raiseLogoutUrl } from "../utils/appMode";
 import api from "../lib/api";
+import { isWhiteLabel } from "../utils/brand";
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
@@ -29,12 +30,21 @@ export function AuthProvider({ children }) {
     return data.user;
   };
 
+  // White-label portal: phone + password login on the partner's own portal.
+  const portalLogin = async (token) => {
+    localStorage.setItem("yneet_token", token);
+    const { data } = await api.get("/auth/me");
+    localStorage.setItem("yneet_user", JSON.stringify(data.user));
+    setUser(data.user);
+    return data.user;
+  };
+
   const logout = () => {
     localStorage.removeItem("yneet_token");
     localStorage.removeItem("yneet_user");
     setUser(null);
     // replace(), not href: the app page leaves the history, so Back can't return to it.
-    window.location.replace(raiseLogoutUrl());
+    window.location.replace(isWhiteLabel() ? "/login" : raiseLogoutUrl());
   };
 
   const updateUser = (updates) => {
@@ -51,7 +61,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, bridgeLogin, logout, updateUser, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, bridgeLogin, portalLogin, logout, updateUser, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

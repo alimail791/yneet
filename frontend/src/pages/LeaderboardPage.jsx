@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../lib/api";
+import { brandName } from "../utils/brand";
 
 const medal = { 1: "🥇", 2: "🥈", 3: "🥉" };
 
@@ -41,7 +42,7 @@ export default function LeaderboardPage() {
       <div className="section-header mb-5">
         <div>
           <div className="section-title">🏆 Leaderboard</div>
-          <p style={{ fontSize: 13, color: "var(--text2)" }}>Top 20 YNeet students by XP — solve mocks, quizzes, and practice to climb.</p>
+          <p style={{ fontSize: 13, color: "var(--text2)" }}>Top 20 {brandName()} students by XP — solve mocks, quizzes, and practice to climb.</p>
         </div>
       </div>
 

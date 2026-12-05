@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import api from "../lib/api";
 import ExplainDifferently from "../components/ExplainDifferently";
 import ReportQuestion from "../components/ReportQuestion";
+import { isPortal } from "../utils/brand";
 
 // A dedicated Previous Year Questions page — separate from the general
 // Practice page's "PYQ Only" filter toggle, so students can browse past
@@ -81,11 +82,11 @@ export default function PYQPage() {
       </div>
 
       {/* Free chapter-wise PDFs (www.yneet.in/neet-pyq-books, opened inside the app). */}
-      <a href={`/explore/open?p=${encodeURIComponent("/neet-pyq-books")}&t=${encodeURIComponent("NEET PYQ PDFs")}`} className="card" style={{ display: "flex", gap: 12, alignItems: "center", textDecoration: "none", color: "inherit", marginBottom: 16, background: "var(--amber-light, #fff4e0)" }}>
+      {!isPortal() && <a href={`/explore/open?p=${encodeURIComponent("/neet-pyq-books")}&t=${encodeURIComponent("NEET PYQ PDFs")}`} className="card" style={{ display: "flex", gap: 12, alignItems: "center", textDecoration: "none", color: "inherit", marginBottom: 16, background: "var(--amber-light, #fff4e0)" }}>
         <span style={{ fontSize: 26 }}>📥</span>
         <span style={{ flex: 1 }}><b>Free chapter-wise PYQ PDFs</b><br /><span style={{ fontSize: 13, color: "var(--text2)" }}>Every NEET PYQ of a chapter with answers and solutions, to save or print.</span></span>
         <span style={{ fontWeight: 800 }}>→</span>
-      </a>
+      </a>}
 
       {years.length === 0 ? (
         <div className="card text-center" style={{ padding: 40 }}>

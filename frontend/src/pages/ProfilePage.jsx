@@ -3,6 +3,7 @@ import { useAuth } from "../context/AuthContext";
 import api from "../lib/api";
 import ParentUpdates from "../components/ParentUpdates";
 import PushToggle from "../components/PushToggle";
+import { isPortal, brandName } from "../utils/brand";
 import ClassMove from "../components/ClassMove";
 
 const SUBJECTS = ["Physics","Chemistry","Biology","Thermodynamics","Optics","Electrostatics","Magnetism","Modern Physics","Organic Chemistry","Inorganic Chemistry","Physical Chemistry","Coordination Compounds","Electrochemistry","Genetics","Cell Biology","Human Physiology","Plant Physiology","Ecology","Evolution","Biotechnology"];
@@ -97,7 +98,7 @@ export default function ProfilePage() {
             <div className="form-input" style={{ display: "flex", alignItems: "center", background: "var(--gray2)", color: "var(--text2)", cursor: "not-allowed" }}>
               {p.class === "Dropper" ? "Dropper / Repeater" : p.class ? `Class ${p.class.replace("th", "")}` : "—"}
             </div>
-            <p style={{ fontSize: 11, color: "var(--text3)", marginTop: 4 }}>Set at registration on YNeet — contact support to change your class.</p>
+            <p style={{ fontSize: 11, color: "var(--text3)", marginTop: 4 }}>Set at registration on {brandName()} — contact support to change your class.</p>
           </div>
           <div className="form-group">
             <label className="form-label">NEET Exam Date</label>
@@ -161,12 +162,12 @@ export default function ProfilePage() {
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
           <button className="btn btn-blue" onClick={save} disabled={saving || !isValid} title={!isValid ? "Fix the highlighted fields before saving" : undefined}>{saving ? "Saving..." : "Save Profile"}</button>
           {saved && <span className="chip chip-green">✓ Saved!</span>}
-          <button className="btn btn-outline" style={{ marginLeft: "auto", color: "var(--red)", borderColor: "var(--red-light)" }} onClick={() => { if (window.confirm("Log out of YNeet?")) logout(); }}>Logout</button>
+          <button className="btn btn-outline" style={{ marginLeft: "auto", color: "var(--red)", borderColor: "var(--red-light)" }} onClick={() => { if (window.confirm(`Log out of ${brandName()}?`)) logout(); }}>Logout</button>
         </div>
       </div>
-      <ClassMove />
-      <ParentUpdates />
-      <PushToggle />
+      {!isPortal() && <ClassMove />}
+      {!isPortal() && <ParentUpdates />}
+      {!isPortal() && <PushToggle />}
     </div>
   );
 }

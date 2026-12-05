@@ -6,6 +6,11 @@ import { Outlet, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import InstallPrompt from "../InstallPrompt";
 import { isJunior, isJuniorFree, PUZZLES_URL } from "../../utils/plan";
+import { isPortal, brand } from "../../utils/brand";
+
+// Pages a white-label portal shows (tests and study tools — nothing that links
+// to YNeet's own website, Shorts, referrals or community features).
+const PORTAL_PATHS = new Set(["/", "/mock", "/all-india", "/quiz", "/practice", "/pyq", "/weightage", "/planner", "/leaderboard", "/biology", "/physics", "/chemistry", "/mistakes", "/profile", "/support"]);
 
 // Free NEET tools from www.yneet.in, opened full screen inside the app (prices hidden).
 const TOOL = (p, t) => `/explore/open?p=${encodeURIComponent(p)}&t=${encodeURIComponent(t)}`;
@@ -22,6 +27,7 @@ export default function Layout() {
   const streak = user?.streak?.current || 0;
   // Free Class 6–8 students only see the free pages (Home, Shorts, Quiz, Tests, Puzzles).
   const junior = isJuniorFree(user);
+  const portal = isPortal();
 
   // Show a one-time-per-login popup if the subscription is in its final day.
   // sessionStorage means it won't nag on every page navigation within the same
@@ -40,7 +46,7 @@ export default function Layout() {
   // If this device already has reminders on, re-link it to whoever is signed in now
   // (covers a shared phone, a re-install, or a subscription Chrome renewed).
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id || portal) return;
     pushIsOn().then(async (on) => {
       if (!on) return;
       const reg = await navigator.serviceWorker.getRegistration();
@@ -54,6 +60,7 @@ export default function Layout() {
   // every access is guarded and the popup simply doesn't show in that case.
   const [referralPopup, setReferralPopup] = useState(false);
   useEffect(() => {
+    if (portal) return;
     try {
       const today = new Date().toISOString().slice(0, 10);
       if (localStorage.getItem("yneet_referral_popup_day") !== today) {
@@ -104,7 +111,9 @@ export default function Layout() {
     { to: "/referral", label: "Refer & Earn" },
     { to: "/help",   label: "Help & FAQ" },
   ];
-  const tabs = junior ? juniorTabs : allTabs;
+  const tabs = portal
+    ? [...allTabs.filter(t => PORTAL_PATHS.has(t.to) && t.to !== "/help"), { to: "/support", label: "Support" }]
+    : junior ? juniorTabs : allTabs;
 
   const allMobileTabs = [
     { to: "/",         label: "Home",      icon: "🏠", end: true },
@@ -121,13 +130,33 @@ export default function Layout() {
     { to: "/mock",   label: "Tests",   icon: "📝" },
     { href: PUZZLES_URL, label: "Puzzles", icon: "🧩" },
   ];
-  const mobileTabs = junior ? juniorMobileTabs : allMobileTabs;
+  const portalMobileTabs = [
+    { to: "/",         label: "Home",      icon: "🏠", end: true },
+    { to: "/mock",     label: "Tests",     icon: "📝" },
+    { to: "/quiz",     label: "Quiz",      icon: "⚡" },
+    { to: "/practice", label: "Practice",  icon: "📖" },
+    { to: "/pyq",      label: "PYQs",      icon: "📅" },
+  ];
+  const mobileTabs = portal ? portalMobileTabs : junior ? juniorMobileTabs : allMobileTabs;
 
   // Everything that doesn't fit in the 5-slot bottom bar lives behind "More".
   // Every free page from the website (Explore screen), in the Play Store app and
   // in the browser alike, so students never have to leave app.yneet.in for them.
   const freeLink = [{ to: "/explore", label: "Free resources", icon: "📚" }];
-  const moreLinks = junior ? [
+  const portalMore = [
+    { to: "/all-india", label: "All-India Mock (Sun)", icon: "🏆" },
+    { to: "/biology",   label: "Biology Flashcards", icon: "🧬" },
+    { to: "/physics",   label: "Physics Formulas",   icon: "⚛️" },
+    { to: "/chemistry", label: "Chemistry Hub",      icon: "🧪" },
+    { to: "/mistakes",  label: "Mistake Notebook",   icon: "❌" },
+    { to: "/weightage", label: "Chapter Priority",   icon: "🎯" },
+    { to: "/planner",   label: "Study Planner",      icon: "🗓️" },
+    { to: "/leaderboard", label: "Leaderboard",      icon: "🏆" },
+    { to: "/pricing",   label: "My Plan",            icon: "💳" },
+    { to: "/profile",   label: "Profile",            icon: "👤" },
+    { to: "/support",   label: "Support",            icon: "💬" },
+  ];
+  const moreLinks = portal ? portalMore : junior ? [
     ...freeLink,
     { to: "/referral", label: "Refer & Earn", icon: "🎁" },
     { to: "/profile", label: "Profile",    icon: "👤" },
@@ -155,9 +184,11 @@ export default function Layout() {
 
   return (
     <>
-      {!inTest && <InstallPrompt />}
+      {!inTest && !portal && <InstallPrompt />}
       <nav className="app-nav">
-        {isAppMode
+        {portal
+          ? <div className="nav-logo" style={{ display: "flex", alignItems: "center", gap: 8 }}>{brand().logoUrl && <img src={brand().logoUrl} alt="" style={{ height: 30, width: 30, objectFit: "contain", borderRadius: 6 }} />}<span>{brand().name}</span></div>
+          : isAppMode
           ? <div className="nav-logo">YNeet 🎯</div>
           : <a href={WEBSITE_URL} className="nav-logo" title="Go to the YNeet website (yneet.in)" style={{ textDecoration: "none" }}>YNeet 🎯</a>}
         <div className="nav-tabs">
@@ -176,7 +207,7 @@ export default function Layout() {
           {user?.role === "admin" && (
             <button className="btn btn-outline btn-sm" onClick={() => navigate("/admin")}>⚙️ Admin</button>
           )}
-          {!isAppMode && <a href={WEBSITE_URL} className="btn btn-outline btn-sm nav-website" title="Go to the YNeet website">🌐 yneet.in</a>}
+          {!isAppMode && !portal && <a href={WEBSITE_URL} className="btn btn-outline btn-sm nav-website" title="Go to the YNeet website">🌐 yneet.in</a>}
           <button className="avatar" onClick={() => navigate("/profile")} title="Profile">{initials}</button>
           <button className="btn btn-outline btn-sm" onClick={logout}>Logout</button>
         </div>
@@ -216,7 +247,7 @@ export default function Layout() {
         </div>
       )}
 
-      {referralPopup && !expiryNotice && (
+      {referralPopup && !expiryNotice && !portal && (
         <div onClick={() => setReferralPopup(false)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.5)", zIndex: 90, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
           <div onClick={e => e.stopPropagation()} style={{ background: "#fff", borderRadius: 18, padding: 28, maxWidth: 380, width: "100%", textAlign: "center", boxShadow: "0 20px 50px rgba(0,0,0,.3)" }}>
             <div style={{ fontSize: 40, marginBottom: 10 }}>🎁</div>
@@ -242,7 +273,7 @@ export default function Layout() {
             style={{ position: "absolute", bottom: 0, left: 0, right: 0, background: "#fff", borderRadius: "20px 20px 0 0", padding: "10px 8px calc(env(safe-area-inset-bottom, 0px) + 10px)", boxShadow: "0 -8px 24px rgba(0,0,0,.12)" }}
           >
             <div style={{ width: 36, height: 4, background: "var(--gray3)", borderRadius: 2, margin: "6px auto 14px" }} />
-            {!isAppMode && (
+            {!isAppMode && !portal && (
               <a href={WEBSITE_URL} style={{ textDecoration: "none" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 16px", fontSize: 15, fontWeight: 600, color: "var(--text)" }}>
                   <span style={{ fontSize: 20 }}>🌐</span>

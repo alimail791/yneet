@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import api from "../lib/api";
+import { brandName } from "../utils/brand";
 
 // Chapter Priority — NEET weightage map coloured by the student's own accuracy,
 // sorted by "marks at risk", with one-tap practice and a plan builder.
@@ -211,7 +212,7 @@ export default function WeightagePage() {
 
       <p style={{ fontSize: 11.5, color: "var(--text3)", marginTop: 16 }}>
         Weightage is the approximate average from recent NEET papers
-        {data?.pyqYearsUsed ? `, adjusted with ${data.pyqYearsUsed} years of PYQs in the YNeet bank` : ""}. Actual papers vary year to year.
+        {data?.pyqYearsUsed ? `, adjusted with ${data.pyqYearsUsed} years of PYQs in the ${brandName()} bank` : ""}. Actual papers vary year to year.
       </p>
     </div>
   );

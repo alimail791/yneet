@@ -341,3 +341,4 @@ button,input,select,textarea{font-family:inherit;}
 .pace-bar{position:relative;height:10px;border-radius:5px;background:var(--gray2);overflow:visible;}
 .pace-fill{height:100%;border-radius:5px;}
 .pace-target{position:absolute;top:-3px;width:2px;height:16px;background:var(--text);}
+.console-mobile-tabs{display:none!important;}@media(max-width:600px){.console-mobile-tabs{display:flex!important;}}
