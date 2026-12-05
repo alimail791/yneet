@@ -1,0 +1,58 @@
+# Weekly FlyStudies promo Short → Raise Academy's YouTube channel (shorts-bot/flystudies-promo.mjs).
+# Same feature as that week's Saturday FlyStudies poster, as a 20-second vertical video with
+# original music. Uploaded the evening before and scheduled public on Saturday 12:00 IST.
+# Uses the same YT_CLIENT_ID / YT_CLIENT_SECRET / YT_REFRESH_TOKEN secrets as the daily Shorts.
+# The second run is a backup: a video already on the channel for that Saturday is skipped.
+name: Weekly FlyStudies video
+
+on:
+  schedule:
+    - cron: "17 14 * * 5" # Fri 19:47 IST
+    - cron: "37 2 * * 6"  # Sat 08:07 IST backup
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Saturday (YYYY-MM-DD, IST). Empty = next Saturday"
+        required: false
+      upload:
+        description: "Upload to YouTube"
+        type: boolean
+        default: true
+
+concurrency:
+  group: weekly-flystudies-video
+  cancel-in-progress: false
+
+jobs:
+  video:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ffmpeg and fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-inter fonts-noto-core >/dev/null
+      - run: npm install --no-audit --no-fund
+        working-directory: shorts-bot
+      - name: Render and upload
+        working-directory: shorts-bot
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          ARGS=""
+          if [ -n "${{ inputs.date }}" ]; then ARGS="--date ${{ inputs.date }}"; fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.upload }}" != "true" ]; then ARGS="$ARGS --no-upload"; fi
+          node flystudies-promo.mjs $ARGS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flystudies-video-${{ github.run_number }}
+          path: shorts-bot/out/
+          retention-days: 14

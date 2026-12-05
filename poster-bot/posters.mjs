@@ -3,6 +3,7 @@ import { T, BADGES } from "./translations.mjs";
 // The weekly promo posters for Instagram + Facebook (posted from the YNeet accounts).
 //   Friday 7 PM IST    → the next YNeet poster
 //   Sunday 7 PM IST    → the next ClassCoach poster
+//   Saturday 7 PM IST  → the next FlyStudies poster
 //   Wednesday 7 PM IST → one of that week's two posters again, in Tamil or Hindi
 //                        (4-week cycle: Tamil YNeet, Hindi YNeet, Tamil ClassCoach,
 //                        Hindi ClassCoach; translations in translations.mjs)
@@ -236,6 +237,67 @@ export const CLASSCOACH = [
   },
 ];
 
+
+// FlyStudies (flystudies.com) — study abroad. Posted Saturday 7 PM IST from the same accounts.
+export const FLYSTUDIES = [
+  {
+    audience: "Students", label: "Study abroad",
+    headline: "Study abroad?\nFrom course to *campus*,\none app.",
+    sub: "Course match, SOP, documents, applications and visa — checked by AI.",
+    points: ["Courses with fit, admit chance and cost in ₹", "AI catches document mistakes before you apply", "WhatsApp reminders for every deadline"],
+    cta: "Start free", url: "flystudies.com", tags: ["StudyAbroad", "StudyAbroadFromIndia"],
+  },
+  {
+    audience: "Students", label: "Free SOP checker",
+    headline: "Is your SOP\n*copy-paste*?",
+    sub: "Universities can tell. Check yours free in a minute.",
+    points: ["Finds generic lines like \"since childhood\"", "Checks why course, university, country, career", "Drafts from your own story — no invented facts"],
+    cta: "Check my SOP free", url: "flystudies.com", tags: ["SOP", "StatementOfPurpose"],
+  },
+  {
+    audience: "Parents", label: "Know the real cost",
+    headline: "What will abroad\n*really cost* in ₹?",
+    sub: "Tuition + living + visa funds, before you pay anyone.",
+    points: ["UK, Ireland, Canada, Germany, Australia, USA", "Visa funds calculator in rupees", "Compare offers on net cost after scholarships"],
+    cta: "Calculate free", url: "flystudies.com", tags: ["StudyAbroadCost", "EducationLoan"],
+  },
+  {
+    audience: "Students", label: "Document check",
+    headline: "One *name mismatch*\ncan delay your visa",
+    sub: "Passport says one thing, marksheet another? Find it now.",
+    points: ["Name and date-of-birth mismatch check", "Passport and IELTS expiry warnings", "Old bank statements flagged"],
+    cta: "Check my documents", url: "flystudies.com", tags: ["StudentVisa", "VisaDocuments"],
+  },
+  {
+    audience: "Students", label: "Mock visa interview",
+    headline: "Practise your\n*visa interview*\nbefore the real one",
+    sub: "Country-specific questions, answered by voice.",
+    points: ["UK, USA, Canada, Australia & more", "Scores clarity and consistency", "Shows what to fix in each answer"],
+    cta: "Practise free", url: "flystudies.com", tags: ["VisaInterview", "F1Visa"],
+  },
+  {
+    audience: "Consultants", label: "For consultants",
+    headline: "Overseas education\nconsultant? Your own\n*branded* platform.",
+    sub: "Your logo, colour and domain — FlyStudies runs underneath.",
+    points: ["10-stage student pipeline + leads", "Document & SOP review queue", "WhatsApp alerts to you and your students"],
+    cta: "Free trial", url: "flystudies.com", tags: ["OverseasEducation", "EducationConsultant"],
+  },
+  {
+    audience: "Students", label: "Cheapest countries",
+    headline: "Cheapest countries\nto *study abroad*\nfrom India",
+    sub: "Ranked by real first-year cost in rupees.",
+    points: ["Tuition + living cost for the visa", "Course length and work rights compared", "UK vs Canada, Germany vs Ireland…"],
+    cta: "See the list", url: "flystudies.com/compare", tags: ["StudyInGermany", "StudyInUK"],
+  },
+  {
+    audience: "Parents", label: "Parent view",
+    headline: "Your child applying\nabroad? *See every step.*",
+    sub: "A parent login with progress, deadlines and offers.",
+    points: ["Stage-by-stage progress", "Deadline alerts on your WhatsApp", "Offers compared on cost"],
+    cta: "Start free", url: "flystudies.com", tags: ["StudyAbroadParents", "Parents"],
+  },
+];
+
 export const SITES = {
   yneet: {
     name: "YNeet", list: YNEET, day: 5, // Friday
@@ -246,6 +308,11 @@ export const SITES = {
     name: "ClassCoach", list: CLASSCOACH, day: 0, // Sunday
     baseTags: ["ClassCoach", "Teachers", "TeachersOfIndia", "Tutor", "CoachingCentre", "EdTech"],
     footer: "ClassCoach · tests, grading and reports for teachers, tutors and institutes",
+  },
+  flystudies: {
+    name: "FlyStudies", list: FLYSTUDIES, day: 6, // Saturday
+    baseTags: ["FlyStudies", "StudyAbroad", "StudyAbroadIndia", "IndianStudents", "Masters", "RaiseAcademy"],
+    footer: "FlyStudies · AI study-abroad platform for students, parents and consultants",
   },
 };
 
