@@ -59,6 +59,10 @@ import BulkGeneratorPage    from "./pages/admin/BulkGeneratorPage";
 import MockTestBuilderPage  from "./pages/admin/MockTestBuilderPage";
 import AccountFramePage, { ExploreOpenPage } from "./pages/AccountFramePage";
 import ExplorePage from "./pages/ExplorePage";
+import AdminPartnersPage from "./pages/admin/AdminPartnersPage";
+import PortalApp from "./portal/PortalApp";
+import ConsoleApp from "./console/ConsoleApp";
+import { isPortal, isConsole, portalMissing } from "./utils/brand";
 
 // There is no local login here anymore — a session only ever starts via
 // /bridge?token=... coming from the Raise Academy "YNeet" button.
@@ -127,6 +131,10 @@ function RequireAdmin({ children }) {
 }
 
 export default function App() {
+  // White-label hosts: a partner's student portal, or the partner console.
+  if (isPortal()) return <PortalApp />;
+  if (isConsole()) return <ConsoleApp />;
+  if (portalMissing()) return <div className="loading-screen"><p style={{ color: "var(--text2)" }}>Portal not found. Check the link and try again.</p></div>;
   return (
     <Routes>
       <Route path="help" element={<HelpPage />} />
@@ -167,6 +175,7 @@ export default function App() {
         <Route path="formulas"      element={<AdminFormulasPage />} />
         <Route path="shorts"        element={<AdminShortsPage />} />
         <Route path="creators"      element={<AdminCreatorsPage />} />
+        <Route path="partners"      element={<AdminPartnersPage />} />
         <Route path="weekly"        element={<AdminWeeklyPage />} />
         <Route path="doubts"        element={<AdminDoubtsPage />} />
         <Route path="institute-emails" element={<AdminInstituteEmailsPage />} />

@@ -48,6 +48,9 @@ function ensureTables() {
 
 async function saveSubscription(userId, sub, inApp) {
   await ensureTables();
+  // Portal students belong to a partner's brand: YNeet notifications never reach them.
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { partnerId: true } });
+  if (u?.partnerId) return;
   const { endpoint, keys } = sub || {};
   if (!endpoint || !keys?.p256dh || !keys?.auth) throw new Error("Invalid subscription");
   if (!/^https:\/\//.test(endpoint)) throw new Error("Invalid endpoint");

@@ -32,6 +32,11 @@ const protect = async (req, res, next) => {
       return res.status(401).json({ success: false, message: "Logged out — this account signed in on another device." });
     }
 
+    // A partner switched this portal login off (e.g. for sharing it).
+    if (user.blockedAt) {
+      return res.status(401).json({ success: false, blocked: true, message: "Your login has been switched off. Please contact support." });
+    }
+
     req.user = user;
 
     // Record "last seen" on the user's existing Streak row so the inactivity
@@ -61,7 +66,7 @@ const optionalAuth = async (req, _res, next) => {
       where: { id: decoded.id },
       include: { subscription: true, profile: true, xp: true, streak: true },
     });
-    if (user && !(user.sessionId && decoded.sid && decoded.sid !== user.sessionId)) {
+    if (user && !user.blockedAt && !(user.sessionId && decoded.sid && decoded.sid !== user.sessionId)) {
       req.user = user;
     }
   } catch {

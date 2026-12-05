@@ -11,6 +11,7 @@ const tabs = [
   { to: "/admin/formulas",   label: "Formulas" },
   { to: "/admin/shorts",     label: "Shorts" },
   { to: "/admin/creators",   label: "Creators" },
+  { to: "/admin/partners",   label: "Partners" },
   { to: "/admin/weekly",     label: "Weekly series" },
   { to: "/admin/doubts",     label: "Doubts" },
   { to: "/admin/institute-emails", label: "✉ Institute emails" },

@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../lib/api";
 import { useAuth } from "../context/AuthContext";
+import { isPortal } from "../utils/brand";
 
 const PAGE_SIZE = 24;
 
@@ -34,6 +35,7 @@ export default function MockPage() {
     } catch (err) {
       const msg = err.response?.data?.message || "Failed to start test";
       if (err.response?.data?.code === "free_limit") {
+        if (isPortal()) { navigate("/pricing"); return; }
         if (window.confirm(`${msg}\n\nOpen Refer & Earn now?`)) navigate("/referral");
         return;
       }
@@ -118,7 +120,7 @@ export default function MockPage() {
           </div>
           <p style={{ fontSize: 13, color: "var(--text2)", margin: "4px 0 8px" }}>Want every test? Invite 2 friends = 1 month free, or pick a plan.</p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button className="btn btn-blue btn-sm" onClick={() => navigate("/referral")}>🎁 Invite friends</button>
+            {!isPortal() && <button className="btn btn-blue btn-sm" onClick={() => navigate("/referral")}>🎁 Invite friends</button>}
             <button className="btn btn-outline btn-sm" onClick={() => navigate("/pricing")}>See plans</button>
           </div>
         </div>
