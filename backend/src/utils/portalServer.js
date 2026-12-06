@@ -130,7 +130,8 @@ module.exports = function portalServer() {
       if (req.path === "/favicon.ico") return serveFavicon(partner || { brandName: P.cfg.platformName() }, res);
       if (req.path === "/robots.txt") {
         // Partner host: landing page indexable; student portals stay out of search.
-        if (!partner) return res.type("text/plain").send(`User-agent: *\nAllow: /$\nAllow: /apply\nAllow: /agreement\nDisallow: /\nSitemap: https://${req.hostname}/sitemap.xml\n`);
+        // Google must reach the sitemap and the JS/CSS in /assets to render the landing page.
+        if (!partner) return res.type("text/plain").send(`User-agent: *\nDisallow: /admin\nDisallow: /dashboard\nDisallow: /login\nDisallow: /forgot\nDisallow: /api/\nAllow: /\nSitemap: https://${req.hostname}/sitemap.xml\n`);
         return res.type("text/plain").send("User-agent: *\nDisallow: /\n");
       }
       if (req.path === "/sitemap.xml" && !partner) {
