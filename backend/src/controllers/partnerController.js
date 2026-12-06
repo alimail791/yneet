@@ -109,10 +109,14 @@ exports.apply = async (req, res) => {
 
 // POST /api/v1/partner/login { email, password }
 exports.login = async (req, res) => {
-  const email = P.clean(req.body?.email, 120).toLowerCase();
-  const partner = email && await prisma.partner.findUnique({ where: { email } });
+  // Log in with email or the WhatsApp number used at sign-up.
+  const id = P.clean(req.body?.email, 120).toLowerCase();
+  const phone = P.phone10(id);
+  const partner = id && (phone
+    ? await prisma.partner.findFirst({ where: { phone }, orderBy: { createdAt: "asc" } })
+    : await prisma.partner.findUnique({ where: { email: id } }));
   const ok = partner && await bcrypt.compare(String(req.body?.password || ""), partner.passwordHash);
-  if (!ok) return res.status(401).json({ success: false, message: "Wrong email or password." });
+  if (!ok) return res.status(401).json({ success: false, message: "Wrong email/phone or password." });
   if (partner.status === "suspended") return res.status(403).json({ success: false, message: "Your partner account is suspended. Please contact support." });
   res.json({ success: true, token: signPartner(partner), partner: partnerView(partner) });
 };
@@ -143,6 +147,15 @@ exports.resetPassword = async (req, res) => {
   if (password.length < 8) return res.status(400).json({ success: false, message: "Password must be at least 8 characters" });
   const p = await prisma.partner.update({ where: { id: partner.id }, data: { passwordHash: await bcrypt.hash(password, 10), codeHash: null, codeExpires: null, codeTries: 0 } });
   res.json({ success: true, token: signPartner(p), partner: partnerView(p) });
+};
+
+// POST /api/v1/partner/change-password { current, password }
+exports.changePassword = async (req, res) => {
+  const { current, password } = req.body || {};
+  if (!req.impersonated && !(await bcrypt.compare(String(current || ""), req.partner.passwordHash))) return res.status(400).json({ success: false, message: "Current password is wrong." });
+  if (String(password || "").length < 8) return res.status(400).json({ success: false, message: "New password must be at least 8 characters." });
+  const p = await prisma.partner.update({ where: { id: req.partner.id }, data: { passwordHash: await bcrypt.hash(String(password), 10) } });
+  res.json({ success: true, token: signPartner(p) });
 };
 
 // GET /api/v1/partner/me

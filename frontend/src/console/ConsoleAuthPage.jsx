@@ -13,7 +13,7 @@ export default function ConsoleAuthPage({ mode }) {
   const [msg, setMsg] = useState(null);
   const [error, setError] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
-  const done = (data) => { localStorage.setItem(PARTNER_TOKEN, data.token); navigate("/", { replace: true }); };
+  const done = (data) => { localStorage.setItem(PARTNER_TOKEN, data.token); navigate("/dashboard", { replace: true }); };
 
   const submit = async (e) => {
     e.preventDefault(); setError(null); setBusy(true);
@@ -32,7 +32,7 @@ export default function ConsoleAuthPage({ mode }) {
   return (
     <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 20, background: "var(--gray)" }}>
       <form onSubmit={submit} className="card" style={{ width: "100%", maxWidth: mode === "apply" ? 520 : 400, padding: 28 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--blue)", textAlign: "center" }}>{platformName()}</h1>
+        <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--blue)", textAlign: "center" }}><Link to="/" style={{ color: "inherit", textDecoration: "none" }}>{platformName()}</Link></h1>
         <p style={{ textAlign: "center", fontSize: 14, color: "var(--text2)", marginBottom: 18 }}>
           {mode === "apply" ? "Launch your own NEET test series under your brand — your logo, your price, zero tech work." : mode === "login" ? "Partner login" : "Reset your password"}
         </p>
@@ -60,7 +60,7 @@ export default function ConsoleAuthPage({ mode }) {
             <span>I accept the <Link to="/agreement" target="_blank" style={{ color: "var(--blue-mid)" }}>partner agreement</Link>.</span>
           </label>
         </>}
-        {mode === "login" && <>{field("Email", "email", { type: "email", required: true, autoComplete: "email" })}{field("Password", "password", { type: "password", required: true, autoComplete: "current-password" })}</>}
+        {mode === "login" && <>{field("Email or WhatsApp number", "email", { required: true, autoComplete: "username" })}{field("Password", "password", { type: "password", required: true, autoComplete: "current-password" })}</>}
         {mode === "forgot" && <>
           {field("Email", "email", { type: "email", required: true, disabled: step === "code" })}
           {step === "code" && <>{field("6-digit code from the email", "code", { inputMode: "numeric", required: true })}{field("New password (8+ characters)", "password", { type: "password", minLength: 8, required: true })}</>}

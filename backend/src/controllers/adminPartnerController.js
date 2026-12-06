@@ -163,5 +163,5 @@ exports.impersonate = async (req, res) => {
   const p = await prisma.partner.findUnique({ where: { id: req.params.id } });
   if (!p) return res.status(404).json({ success: false, message: "Partner not found" });
   const secret = process.env.PARTNER_JWT_SECRET || `${process.env.JWT_SECRET}::partner`;
-  res.json({ success: true, token: jwt.sign({ pid: p.id, typ: "partner", imp: req.user.id }, secret, { expiresIn: "2h" }) });
+  res.json({ success: true, token: jwt.sign({ pid: p.id, typ: "partner", imp: req.user?.id || req.portalAdmin?.id || "admin" }, secret, { expiresIn: "2h" }) });
 };

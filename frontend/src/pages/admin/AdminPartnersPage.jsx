@@ -10,7 +10,9 @@ const Tile = ({ label, value }) => (
 );
 
 // White-label partners: approve, set fee / payout mode / Route account, weekly payouts, refunds, sharing flags.
-export default function AdminPartnersPage() {
+// Used on YNeet's admin (default client) and on the white-label owner admin
+// (its own client and base path, see console/OwnerAdmin.jsx).
+export default function AdminPartnersPage({ client = api, base = "/admin/partners", consoleOrigin }) {
   const [data, setData] = useState(null);
   const [summary, setSummary] = useState(null);
   const [payouts, setPayouts] = useState([]);
@@ -21,51 +23,54 @@ export default function AdminPartnersPage() {
   const [busy, setBusy] = useState(false);
 
   const load = () => Promise.all([
-    api.get("/admin/partners").then((r) => setData(r.data)),
-    api.get("/admin/partners/summary").then((r) => setSummary(r.data.summary)),
-    api.get("/admin/partners/flags").then((r) => setFlags(r.data.flags)),
+    client.get(`${base}`).then((r) => setData(r.data)),
+    client.get(`${base}/summary`).then((r) => setSummary(r.data.summary)),
+    client.get(`${base}/flags`).then((r) => setFlags(r.data.flags)),
   ]).catch(() => {});
-  const loadPayouts = () => api.get("/admin/partners/payouts", { params: { status: payoutStatus } }).then((r) => setPayouts(r.data.payouts)).catch(() => {});
+  const loadPayouts = () => client.get(`${base}/payouts`, { params: { status: payoutStatus } }).then((r) => setPayouts(r.data.payouts)).catch(() => {});
   useEffect(() => { load(); }, []);
   useEffect(() => { loadPayouts(); }, [payoutStatus]);
 
   const update = async (p, body) => {
-    try { await api.put(`/admin/partners/${p.id}`, body); await load(); return true; }
+    try { await client.put(`${base}/${p.id}`, body); await load(); return true; }
     catch (e) { alert(e?.response?.data?.message || "Update failed"); return false; }
   };
   const approve = async (p) => {
     if (!(await update(p, { status: "approved" }))) return;
-    window.open(wa(p.phone, `Hi ${p.name.split(" ")[0]}, your ${p.brandName} NEET test portal is live! 🎉\n\nStudent link: ${p.portalUrl}\nYour dashboard: ${consoleUrl()}\n\nSet your logo, colours and price in the dashboard, then share the link with your students.`), "_blank", "noopener");
+    window.open(wa(p.phone, `Hi ${p.name.split(" ")[0]}, your ${p.brandName} NEET test portal is live! 🎉\n\nStudent link: ${p.portalUrl}\nYour dashboard: ${consoleUrl()}/login\n\nSet your logo, colours and price in the dashboard, then share the link with your students.`), "_blank", "noopener");
   };
   const ask = (p, label, key, current) => {
     const v = window.prompt(`${label} for ${p.brandName}:`, current ?? "");
     if (v !== null) update(p, { [key]: v });
   };
-  const consoleUrl = () => (data?.defaults?.consoleHost ? `https://${data.defaults.consoleHost}` : `${window.location.origin}/?partner=partners`);
+  const consoleUrl = () => consoleOrigin || (data?.defaults?.consoleHost ? `https://${data.defaults.consoleHost}` : `${window.location.origin}/?partner=partners`);
+  const dashboardUrl = (token) => consoleOrigin || data?.defaults?.consoleHost
+    ? `${consoleUrl()}/dashboard#imp=${encodeURIComponent(token)}`
+    : `${window.location.origin}/dashboard?partner=partners#imp=${encodeURIComponent(token)}`;
   const impersonate = async (p) => {
-    const { data: d } = await api.post(`/admin/partners/${p.id}/impersonate`);
-    window.open(`${consoleUrl()}#imp=${encodeURIComponent(d.token)}`, "_blank", "noopener");
+    const { data: d } = await client.post(`${base}/${p.id}/impersonate`);
+    window.open(dashboardUrl(d.token), "_blank", "noopener");
   };
   const showPayments = async (p) => {
     if (open === p.id) { setOpen(null); return; }
-    const { data: d } = await api.get(`/admin/partners/${p.id}/payments`);
+    const { data: d } = await client.get(`${base}/${p.id}/payments`);
     setPayments(d.payments); setOpen(p.id);
   };
   const refund = async (pay) => {
     if (!window.confirm(`Refund ${inr(pay.amount)} in full? This also reverses the partner's share.`)) return;
-    try { await api.post(`/admin/partners/payments/${pay.id}/refund`, { reason: "admin refund" }); const { data: d } = await api.get(`/admin/partners/${open}/payments`); setPayments(d.payments); load(); }
+    try { await client.post(`${base}/payments/${pay.id}/refund`, { reason: "admin refund" }); const { data: d } = await client.get(`${base}/${open}/payments`); setPayments(d.payments); load(); }
     catch (e) { alert(e?.response?.data?.message || "Refund failed"); }
   };
   const runPayouts = async () => {
     setBusy(true);
-    try { const { data: d } = await api.post("/admin/partners/payouts/run"); alert(d.created ? `${d.created} payout(s) created.` : "Nothing owed up to last Sunday."); loadPayouts(); load(); }
+    try { const { data: d } = await client.post(`${base}/payouts/run`); alert(d.created ? `${d.created} payout(s) created.` : "Nothing owed up to last Sunday."); loadPayouts(); load(); }
     catch (e) { alert(e?.response?.data?.message || "Failed"); }
     setBusy(false);
   };
   const markPaid = async (p) => {
     const ref = window.prompt(`Mark ${inr(p.amount)} to ${p.partner.brandName} as paid.\nUPI / bank reference (UTR):`, "");
     if (!ref) return;
-    try { await api.post(`/admin/partners/payouts/${p.id}/paid`, { reference: ref }); loadPayouts(); load(); }
+    try { await client.post(`${base}/payouts/${p.id}/paid`, { reference: ref }); loadPayouts(); load(); }
     catch (e) { alert(e?.response?.data?.message || "Failed"); }
   };
 
@@ -73,7 +78,7 @@ export default function AdminPartnersPage() {
   const d = data.defaults;
   return (
     <div>
-      <h1 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>White-label partners</h1>
+      <h1 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>Partners</h1>
       <p style={{ fontSize: 13, color: "var(--text2)", marginBottom: 16 }}>
         Default fee ₹{d.platformFee}/login/month · minimum student price ₹{d.minPrice} · split payments held {d.holdDays} days · gateway charge {d.gatewayPct}% taken from the partner share
         {d.baseDomain ? <> · portals on <b>*.{d.baseDomain}</b> · console <b>{d.consoleHost}</b></> : <> · <b style={{ color: "var(--red)" }}>PORTAL_BASE_DOMAIN not set</b></>}

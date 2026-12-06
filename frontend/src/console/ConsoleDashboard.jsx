@@ -342,6 +342,16 @@ function Settings({ p, onSaved }) {
     payoutMode: p.payoutMode, upiId: p.upiId || "", pan: p.pan || "", bankAccountName: p.bankAccountName || "", bankAccountNo: p.bankAccountNo || "", bankIfsc: p.bankIfsc || "",
   });
   const [domain, setDomain] = useState(p.customDomain || "");
+  const [pw, setPw] = useState({ current: "", password: "", confirm: "" });
+  const changePassword = async () => {
+    if (pw.password !== pw.confirm) return alert("New passwords don't match.");
+    try {
+      const { data } = await consoleApi.post("/partner/change-password", { current: pw.current, password: pw.password });
+      localStorage.setItem(PARTNER_TOKEN, data.token);
+      setPw({ current: "", password: "", confirm: "" });
+      alert("Password changed.");
+    } catch (e) { alert(errMsg(e)); }
+  };
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const save = async () => {
@@ -410,6 +420,17 @@ function Settings({ p, onSaved }) {
         </div>
       </div>
       <button className="btn btn-blue" onClick={save} disabled={busy}>{busy ? "Saving..." : "Save settings"}</button>
+
+      <div className="card">
+        <h2 style={{ fontSize: 16, fontWeight: 800, marginBottom: 6 }}>Login & password</h2>
+        <p style={{ fontSize: 13, color: "var(--text2)", marginBottom: 10 }}>Log in with <b>{p.email}</b> or your WhatsApp number <b>{p.phone}</b>.</p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
+          <input className="form-input" type="password" placeholder="Current password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
+          <input className="form-input" type="password" placeholder="New password (8+)" autoComplete="new-password" value={pw.password} onChange={(e) => setPw({ ...pw, password: e.target.value })} />
+          <input className="form-input" type="password" placeholder="Confirm new password" autoComplete="new-password" value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} />
+        </div>
+        <button className="btn btn-outline btn-sm" style={{ marginTop: 10 }} onClick={changePassword}>Change password</button>
+      </div>
 
       <div className="card">
         <h2 style={{ fontSize: 16, fontWeight: 800, marginBottom: 6 }}>Your own domain (optional)</h2>

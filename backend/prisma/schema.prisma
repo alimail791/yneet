@@ -568,3 +568,20 @@ model PartnerDevice {
   @@unique([userId, deviceId])
   @@map("partner_devices")
 }
+
+// Owner login for the white-label admin on the partner host (partners.<PORTAL_BASE_DOMAIN>/admin),
+// separate from YNeet's own admin. The first account is created from
+// PORTAL_ADMIN_USERNAME / PORTAL_ADMIN_PASSWORD on the first successful login.
+model PortalAdmin {
+  id           String    @id @default(cuid())
+  username     String    @unique
+  email        String?
+  passwordHash String
+  codeHash     String?
+  codeExpires  DateTime?
+  codeTries    Int       @default(0)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  @@map("portal_admins")
+}
