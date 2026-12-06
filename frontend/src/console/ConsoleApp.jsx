@@ -3,6 +3,8 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import ConsoleAuthPage from "./ConsoleAuthPage";
 import ConsoleAgreement from "./ConsoleAgreement";
 import ConsoleDashboard from "./ConsoleDashboard";
+import ConsoleLanding from "./ConsoleLanding";
+import OwnerAdmin, { OwnerLogin } from "./OwnerAdmin";
 import { PARTNER_TOKEN } from "./consoleApi";
 
 const hasToken = () => { try { return !!localStorage.getItem(PARTNER_TOKEN); } catch { return false; } };
@@ -29,7 +31,11 @@ export default function ConsoleApp() {
       <Route path="/login" element={<ConsoleAuthPage mode="login" />} />
       <Route path="/forgot" element={<ConsoleAuthPage mode="forgot" />} />
       <Route path="/agreement" element={<ConsoleAgreement />} />
-      <Route path="/" element={<Private><ConsoleDashboard /></Private>} />
+      <Route path="/" element={<ConsoleLanding />} />
+      <Route path="/dashboard" element={<Private><ConsoleDashboard /></Private>} />
+      <Route path="/admin" element={<OwnerAdmin />} />
+      <Route path="/admin/login" element={<OwnerLogin mode="login" />} />
+      <Route path="/admin/forgot" element={<OwnerLogin mode="forgot" />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

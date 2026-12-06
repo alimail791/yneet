@@ -51,6 +51,7 @@ app.use("/api/v1/shorts",    require("./routes/shorts"));
 app.use("/api/v1/creator",   require("./routes/creator"));
 app.use("/api/v1/partner",   require("./routes/partner"));  // white-label partner console
 app.use("/api/v1/portal",    require("./routes/portal"));   // white-label portal students
+app.use("/api/v1/portal-admin", require("./routes/portalAdmin")); // white-label owner admin
 app.use("/api/v1/ai",        require("./routes/ai"));
 app.use("/api/v1/admin",     require("./routes/admin"));
 app.use("/api/v1/push",      require("./routes/push"));

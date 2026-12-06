@@ -12,6 +12,7 @@ router.post("/reset-password", authLimiter, c.resetPassword);
 router.use(c.partnerAuth);
 router.get("/me", c.me);
 router.put("/me", c.updateMe);
+router.post("/change-password", c.changePassword);
 router.put("/domain", c.setDomain);
 router.post("/domain/verify", c.verifyDomain);
 
