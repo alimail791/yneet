@@ -30,16 +30,17 @@ async function appHtml() {
   return htmlCache.html;
 }
 
-function brandHtml(html, { title, description, themeColor, injected }) {
+function brandHtml(html, { title, description, themeColor, injected, robots = "noindex, nofollow", extraHead = "" }) {
   return html
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, (s) => (/googletagmanager|gtag\(|dataLayer/.test(s) ? "" : s))
     .replace(/<title>[\s\S]*?<\/title>/i, `<title>${esc(title)}</title>`)
     .replace(/<meta\s+name="description"[^>]*>/i, `<meta name="description" content="${esc(description)}" />`)
+    .replace(/<meta\s+name="robots"[^>]*>/i, `<meta name="robots" content="${robots}" />`)
     .replace(/<meta\s+name="theme-color"[^>]*>/i, `<meta name="theme-color" content="${esc(themeColor)}" />`)
     .replace(/<meta\s+name="apple-mobile-web-app-title"[^>]*>/i, `<meta name="apple-mobile-web-app-title" content="${esc(title)}" />`)
     .replace(/<link\s+rel="(icon|apple-touch-icon)"[^>]*>/gi, "")
-    .replace(/<\/head>/i, `<link rel="icon" href="/favicon.ico" />\n<link rel="apple-touch-icon" href="/favicon.ico" />\n<script id="portal-brand" type="application/json">${jsonForHtml(injected)}</script>\n</head>`);
+    .replace(/<\/head>/i, `<link rel="icon" href="/favicon.ico" />\n<link rel="apple-touch-icon" href="/favicon.ico" />\n<script id="portal-brand" type="application/json">${jsonForHtml(injected)}</script>\n${extraHead}</head>`);
 }
 
 function page(res, status, title, text) {
@@ -80,6 +81,36 @@ function manifest(partner, res) {
   }));
 }
 
+// Partner host: the landing page is meant to be found on Google by NEET
+// YouTubers, Instagram pages and teachers looking to start a test series.
+const CONSOLE_PUBLIC = new Set(["/", "/apply", "/agreement"]);
+const consoleTitle = () => `${P.cfg.platformName()} — Launch your own NEET test series under your brand`;
+const consoleDesc = () => "Start your own branded NEET mock test series in 1 day: 1,200+ tests, PYQs and rank analysis under your name, logo and price. For NEET YouTubers, Instagram pages, coaching centres and tutors. Free to join.";
+function consoleSeoHead(host, path) {
+  const url = `https://${host}${path === "/" ? "/" : path}`;
+  const name = P.cfg.platformName();
+  const ld = {
+    "@context": "https://schema.org", "@type": "WebSite", name, url: `https://${host}/`,
+    description: consoleDesc(),
+    publisher: { "@type": "Organization", name, url: `https://${host}/` },
+  };
+  return [
+    `<link rel="canonical" href="${esc(url)}" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:site_name" content="${esc(name)}" />`,
+    `<meta property="og:title" content="${esc(consoleTitle())}" />`,
+    `<meta property="og:description" content="${esc(consoleDesc())}" />`,
+    `<meta property="og:url" content="${esc(url)}" />`,
+    `<meta name="twitter:card" content="summary" />`,
+    `<meta name="twitter:title" content="${esc(consoleTitle())}" />`,
+    `<meta name="twitter:description" content="${esc(consoleDesc())}" />`,
+    process.env.PORTAL_GOOGLE_VERIFICATION ? `<meta name="google-site-verification" content="${esc(process.env.PORTAL_GOOGLE_VERIFICATION)}" />` : "",
+    `<script type="application/ld+json">${jsonForHtml(ld)}</script>`,
+    // Readable without JavaScript too (some crawlers and link previews).
+    `<noscript><h1>${esc(name)}: launch your own NEET test series under your brand</h1><p>${esc(consoleDesc())}</p><p><a href="/apply">Become a partner</a></p></noscript>`,
+  ].filter(Boolean).join("\n") + "\n";
+}
+
 module.exports = function portalServer() {
   return async (req, res, next) => {
     try {
@@ -97,7 +128,15 @@ module.exports = function portalServer() {
       if (req.path.startsWith("/assets/")) return serveAsset(req, res);
       if (req.path === "/manifest.webmanifest") return manifest(partner, res);
       if (req.path === "/favicon.ico") return serveFavicon(partner || { brandName: P.cfg.platformName() }, res);
-      if (req.path === "/robots.txt") return res.type("text/plain").send("User-agent: *\nDisallow: /\n");
+      if (req.path === "/robots.txt") {
+        // Partner host: landing page indexable; student portals stay out of search.
+        if (!partner) return res.type("text/plain").send(`User-agent: *\nAllow: /$\nAllow: /apply\nAllow: /agreement\nDisallow: /\nSitemap: https://${req.hostname}/sitemap.xml\n`);
+        return res.type("text/plain").send("User-agent: *\nDisallow: /\n");
+      }
+      if (req.path === "/sitemap.xml" && !partner) {
+        const day = new Date().toISOString().slice(0, 10);
+        return res.type("application/xml").send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${["/", "/apply", "/agreement"].map((p, i) => `  <url><loc>https://${req.hostname}${p}</loc><lastmod>${day}</lastmod><priority>${i ? "0.6" : "1.0"}</priority></url>`).join("\n")}\n</urlset>\n`);
+      }
       // Replace any service worker the browser has for this origin with one that removes itself.
       if (req.path === "/sw.js") return res.type("application/javascript").set("Cache-Control", "no-cache").send("self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',()=>self.registration.unregister());");
       if (/\.[a-z0-9]{2,5}$/i.test(req.path)) return res.status(404).end();
@@ -106,10 +145,13 @@ module.exports = function portalServer() {
       const injected = partner
         ? { mode: "portal", brand: P.brandView(partner) }
         : { mode: "console", platformName: P.cfg.platformName() };
-      const title = partner ? `${partner.brandName} — NEET Test Series` : P.cfg.platformName();
+      const publicConsole = !partner && CONSOLE_PUBLIC.has(req.path);
+      const title = partner ? `${partner.brandName} — NEET Test Series` : publicConsole ? consoleTitle() : P.cfg.platformName();
       res.set("Cache-Control", "no-cache").type("html").send(brandHtml(html, {
         title,
-        description: partner ? `${partner.brandName}: mock tests, chapter tests, PYQs and analysis for NEET.` : "Launch your own branded NEET test series.",
+        description: partner ? `${partner.brandName}: mock tests, chapter tests, PYQs and analysis for NEET.` : consoleDesc(),
+        robots: publicConsole ? "index, follow" : "noindex, nofollow",
+        extraHead: publicConsole ? consoleSeoHead(req.hostname, req.path) : "",
         themeColor: P.hexColor(partner?.primaryColor) || "#2563eb",
         injected,
       }));
