@@ -15,7 +15,7 @@ const WHO = [
   ["🏫", "Coaching centres & tutors", "Professional online mocks for your batch, without buying software."],
 ];
 const STUDENT = [
-  ["📝", "Full NEET mock tests", "720-mark NEET pattern with timer and negative marking."],
+  ["📝", "1,200+ ready tests", "Full NEET mocks (720-mark pattern with negative marking), half mocks, subject and chapter tests."],
   ["📚", "Chapter & subject tests", "Physics, Chemistry, Botany and Zoology, chapter by chapter."],
   ["📅", "Previous year questions", "4,800+ NEET PYQs, year-wise and chapter-wise."],
   ["📊", "Rank & weak-area analysis", "Score, accuracy, subject split and the chapters to fix first."],
@@ -110,7 +110,7 @@ export default function ConsoleLanding() {
             <a href="#earn" className="btn btn-outline" style={{ fontSize: 16, padding: "12px 24px" }}>See what you'll earn</a>
           </div>
           <div style={{ display: "flex", gap: 18, justifyContent: "center", flexWrap: "wrap", marginTop: 22, fontSize: 14, color: "var(--text2)" }}>
-            <span>✅ No setup fee</span><span>✅ 7,600+ questions ready</span><span>✅ Paid to your bank</span>
+            <span>✅ No setup fee</span><span>✅ 1,200+ tests ready</span><span>✅ Paid to your bank</span>
           </div>
         </div>
       </header>
