@@ -83,7 +83,7 @@ function manifest(partner, res) {
 
 // Partner host: the landing page is meant to be found on Google by NEET
 // YouTubers, Instagram pages and teachers looking to start a test series.
-const CONSOLE_PUBLIC = new Set(["/", "/apply", "/agreement"]);
+const CONSOLE_PUBLIC = new Set(["/", "/apply", "/agreement", "/terms", "/privacy", "/refund-policy", "/shipping-policy", "/contact"]);
 const consoleTitle = () => `${P.cfg.platformName()} — Launch your own NEET test series under your brand`;
 const consoleDesc = () => "Start your own branded NEET mock test series in 1 day: 1,200+ tests, PYQs and rank analysis under your name, logo and price. For NEET YouTubers, Instagram pages, coaching centres and tutors. Free to join.";
 function consoleSeoHead(host, path) {
@@ -136,7 +136,7 @@ module.exports = function portalServer() {
       }
       if (req.path === "/sitemap.xml" && !partner) {
         const day = new Date().toISOString().slice(0, 10);
-        return res.type("application/xml").send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${["/", "/apply", "/agreement"].map((p, i) => `  <url><loc>https://${req.hostname}${p}</loc><lastmod>${day}</lastmod><priority>${i ? "0.6" : "1.0"}</priority></url>`).join("\n")}\n</urlset>\n`);
+        return res.type("application/xml").send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${["/", "/apply", "/agreement", "/terms", "/privacy", "/refund-policy", "/shipping-policy", "/contact"].map((p, i) => `  <url><loc>https://${req.hostname}${p}</loc><lastmod>${day}</lastmod><priority>${i ? "0.6" : "1.0"}</priority></url>`).join("\n")}\n</urlset>\n`);
       }
       // Replace any service worker the browser has for this origin with one that removes itself.
       if (req.path === "/sw.js") return res.type("application/javascript").set("Cache-Control", "no-cache").send("self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',()=>self.registration.unregister());");
@@ -145,7 +145,7 @@ module.exports = function portalServer() {
       const html = await appHtml();
       const injected = partner
         ? { mode: "portal", brand: P.brandView(partner) }
-        : { mode: "console", platformName: P.cfg.platformName() };
+        : { mode: "console", platformName: P.cfg.platformName(), legal: P.cfg.legal() };
       const publicConsole = !partner && CONSOLE_PUBLIC.has(req.path);
       const title = partner ? `${partner.brandName} — NEET Test Series` : publicConsole ? consoleTitle() : P.cfg.platformName();
       res.set("Cache-Control", "no-cache").type("html").send(brandHtml(html, {

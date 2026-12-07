@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { brand } from "../utils/brand";
 import { hasActivePlan } from "../utils/plan";
 import { loadRazorpay } from "./razorpay";
+import { LegalLinks } from "../legal/LegalPages";
 
 const fmt = (d) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
@@ -87,7 +88,8 @@ export default function PortalPricingPage() {
         )}
         {error && <p style={{ color: "var(--red)", fontSize: 14, marginTop: 12 }}>{error}</p>}
       </div>
-      <p style={{ textAlign: "center", fontSize: 12, marginTop: 16 }}><Link to="/support" style={{ color: "var(--text3)" }}>Refund policy · Support</Link></p>
+      <p style={{ fontSize: 12, color: "var(--text3)", textAlign: "center", marginTop: 14 }}>By paying you agree to the <Link to="/terms" style={{ color: "var(--text3)", textDecoration: "underline" }}>Terms</Link> and <Link to="/refund-policy" style={{ color: "var(--text3)", textDecoration: "underline" }}>Refund policy</Link>.</p>
+      <LegalLinks style={{ marginTop: 8 }} />
     </div>
   );
 }

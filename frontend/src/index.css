@@ -342,3 +342,4 @@ button,input,select,textarea{font-family:inherit;}
 .pace-fill{height:100%;border-radius:5px;}
 .pace-target{position:absolute;top:-3px;width:2px;height:16px;background:var(--text);}
 .console-mobile-tabs{display:none!important;}@media(max-width:600px){.console-mobile-tabs{display:flex!important;}}
+.legal-page h2{font-size:18px;font-weight:800;margin:22px 0 6px}.legal-page ul{padding-left:20px;margin-bottom:10px}.legal-page p{margin-bottom:10px}.legal-page a{color:var(--blue-mid)}

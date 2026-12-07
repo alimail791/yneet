@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import api from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import { brand, deviceId } from "../utils/brand";
+import { LegalLinks } from "../legal/LegalPages";
 
 const CLASSES = [["11th", "Class 11"], ["12th", "Class 12"], ["Dropper", "Dropper / Repeater"], ["10th", "Class 10"], ["9th", "Class 9"]];
 
@@ -67,7 +68,8 @@ export default function PortalAuthPage({ mode }) {
             Forgot password? {b.supportWhatsapp ? <a href={`https://wa.me/91${b.supportWhatsapp}?text=${encodeURIComponent(`Hi, please reset my ${b.name} password. My mobile: `)}`} target="_blank" rel="noreferrer" style={{ color: "var(--blue-mid)" }}>Message us on WhatsApp</a> : "Contact support."}
           </p>
         )}
-        <p style={{ textAlign: "center", fontSize: 12, marginTop: 12 }}><Link to="/support" style={{ color: "var(--text3)" }}>About · Refund policy · Support</Link></p>
+        <p style={{ textAlign: "center", fontSize: 12, marginTop: 12 }}><Link to="/support" style={{ color: "var(--text3)" }}>About {b.name}</Link></p>
+        <LegalLinks style={{ marginTop: 6 }} />
       </form>
     </div>
   );

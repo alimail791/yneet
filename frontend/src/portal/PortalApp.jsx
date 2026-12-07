@@ -6,6 +6,7 @@ import Layout from "../components/layout/Layout";
 import PortalAuthPage from "./PortalAuthPage";
 import PortalPricingPage from "./PortalPricingPage";
 import PortalSupportPage from "./PortalSupportPage";
+import LegalPage from "../legal/LegalPages";
 import DashboardPage from "../pages/DashboardPage";
 import MockPage from "../pages/MockPage";
 import MockTestPage from "../pages/MockTestPage";
@@ -42,6 +43,11 @@ export default function PortalApp() {
       <Route path="/login" element={<PortalAuthPage mode="login" />} />
       <Route path="/register" element={<PortalAuthPage mode="register" />} />
       <Route path="/support" element={<PortalSupportPage />} />
+      <Route path="/terms" element={<LegalPage kind="terms" />} />
+      <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+      <Route path="/refund-policy" element={<LegalPage kind="refund-policy" />} />
+      <Route path="/shipping-policy" element={<LegalPage kind="shipping-policy" />} />
+      <Route path="/contact" element={<LegalPage kind="contact" />} />
       <Route path="/pricing" element={<Guard><PortalPricingPage /></Guard>} />
       <Route path="/" element={<Guard><RequirePlan><Layout /></RequirePlan></Guard>}>
         <Route index element={<DashboardPage />} />

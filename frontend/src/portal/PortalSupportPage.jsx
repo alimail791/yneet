@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { brand } from "../utils/brand";
+import { LegalLinks } from "../legal/LegalPages";
 
 // About, refund policy and contact — all written by the partner.
 export default function PortalSupportPage() {
@@ -20,6 +21,7 @@ export default function PortalSupportPage() {
         <p style={{ whiteSpace: "pre-wrap", color: "var(--text2)" }}>{b.refundPolicy || "Refunds are considered within 7 days of payment if no test has been attempted. Contact us with your payment details."}</p>
       </div>
       {b.footerText && <p style={{ fontSize: 12, color: "var(--text3)", textAlign: "center" }}>{b.footerText}</p>}
+      <LegalLinks style={{ marginTop: 12 }} />
     </div>
   );
 }
