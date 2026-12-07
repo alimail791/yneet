@@ -18,6 +18,7 @@ const cfg = {
   platformName: () => env("PORTAL_PLATFORM_NAME", "NEET Partner Portal"),
   cnameTarget: () => String(env("PORTAL_CNAME_TARGET", cfg.baseDomain() ? `portals.${cfg.baseDomain()}` : "")).toLowerCase(),
   minPrice: () => parseInt(env("PARTNER_MIN_PRICE", "600"), 10),
+  defaultTrialDays: () => parseInt(env("PARTNER_DEFAULT_TRIAL_DAYS", "3"), 10),
   platformFee: () => parseInt(env("PARTNER_PLATFORM_FEE", "400"), 10),
   holdDays: () => parseInt(env("PARTNER_HOLD_DAYS", "7"), 10),
   gatewayPct: () => parseFloat(env("PARTNER_GATEWAY_FEE_PCT", "2.36")), // Razorpay 2% + 18% GST

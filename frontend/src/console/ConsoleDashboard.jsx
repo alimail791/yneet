@@ -112,7 +112,7 @@ function Students({ p }) {
     try {
       const { data } = await consoleApi.post("/partner/students", form);
       if (data.activation && !data.activation.ok) alert(`Student added, but not activated: ${data.activation.message}`);
-      const extra = data.trialDays ? `\nFree trial: ${data.trialDays} day(s) started.` : "";
+      const extra = data.trialDays ? `\nTheir ${data.trialDays}-day free trial starts when they first log in.` : "";
       if (window.confirm(`Added ${data.student.name}. Password: ${data.password}${extra}\n\nSend the login on WhatsApp now?`)) sendLogin(data.student, data.password);
       setForm({ name: "", phone: "", classLevel: "12th", months: 0 }); load();
     } catch (err) { alert(errMsg(err)); }
@@ -401,7 +401,7 @@ function Settings({ p, onSaved }) {
         <h2 style={{ fontSize: 16, fontWeight: 800, marginBottom: 10 }}>Price</h2>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
           {field(`Price per student per month (₹, min ₹${Math.max(p.minPrice, p.platformFee + 50)})`, "studentPrice", { type: "number", min: Math.max(p.minPrice, p.platformFee + 50) })}
-          <div className="form-group"><label className="form-label">Free trial days for new students</label><select className="form-input" value={f.trialDays} onChange={set("trialDays")}>{[0, 1, 2, 3, 5, 7].map((d) => <option key={d} value={d}>{d === 0 ? "No trial" : `${d} day${d > 1 ? "s" : ""}`}</option>)}</select></div>
+          <div className="form-group"><label className="form-label">Free trial (starts at a student's first login)</label><select className="form-input" value={f.trialDays} onChange={set("trialDays")}>{[0, 1, 2, 3, 5, 7].map((d) => <option key={d} value={d}>{d === 0 ? "No trial" : `${d} day${d > 1 ? "s" : ""}`}</option>)}</select></div>
         </div>
         <p style={{ fontSize: 13, color: "var(--text2)" }}>You get about <b>{inr(shareEach)}</b> per student per month (₹{f.studentPrice} − ₹{p.platformFee} platform fee − ~2.36% gateway charges).</p>
       </div>

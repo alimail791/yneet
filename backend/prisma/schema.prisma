@@ -459,7 +459,7 @@ model Partner {
   payoutMode       String    @default("weekly")
   studentPrice     Int       @default(900) // rupees per login per month
   platformFee      Int       @default(400) // rupees per login per month, kept by YNeet
-  trialDays        Int       @default(0)
+  trialDays        Int       @default(3) // free trial from a student's first login
   razorpayAccountId String?  // Route linked account (acc_...), set by admin after KYC
   pan              String?
   upiId            String?
