@@ -13,13 +13,21 @@ const NEET_DATES = [
   { value:"2027-05-02", label:"NEET 2027 — May 2, 2027" },
 ];
 
+// No date saved yet: the student's NEET year, else the next NEET still to come.
+const defaultNeetDate = (examYear) => {
+  const byYear = NEET_DATES.find((d) => d.value.startsWith(String(examYear || "")));
+  if (byYear) return byYear.value;
+  const today = new Date().toISOString().slice(0, 10);
+  return (NEET_DATES.find((d) => d.value > today) || NEET_DATES[NEET_DATES.length - 1]).value;
+};
+
 export default function ProfilePage() {
   const { user, updateUser, logout } = useAuth();
   const p = user?.profile || {};
   const [form, setForm] = useState({
     name: user?.name || "",
     targetScore: p.targetScore || 650, currentScore: p.currentScore || 0,
-    examYear: p.examYear || 2026, neetDate: p.neetDate || user?.neetDate || "2026-05-03",
+    examYear: p.examYear || 2026, neetDate: p.neetDate || user?.neetDate || defaultNeetDate(p.examYear),
     studyHoursPerDay: p.studyHoursPerDay || 6,
     weakSubjects: p.weakSubjects || [], strongSubjects: p.strongSubjects || [],
     phone: p.phone || user?.phone || "", gender: p.gender || user?.gender || "",
@@ -70,7 +78,7 @@ export default function ProfilePage() {
           <div style={{ width: 68, height: 68, borderRadius: "50%", background: "linear-gradient(135deg,var(--blue-mid),var(--purple))", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 24, fontWeight: 700 }}>{initials}</div>
           <div>
             <div style={{ fontSize: 20, fontWeight: 700 }}>{user?.name}</div>
-            <div style={{ fontSize: 13, color: "var(--text2)" }}>{user?.email}</div>
+            <div style={{ fontSize: 13, color: "var(--text2)" }}>{/@partner\.invalid$/.test(user?.email || "") ? (user?.phone ? `+91 ${user.phone}` : "") : user?.email}</div>
             <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
               {(() => {
                 const sub = user?.subscription;
