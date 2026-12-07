@@ -82,6 +82,7 @@ exports.login = async (req, res) => {
     const ok = user?.passwordHash && await bcrypt.compare(String(req.body.password || ""), user.passwordHash);
     if (!ok) return res.status(401).json({ success: false, message: "Wrong mobile number or password." });
     if (user.blockedAt) return res.status(403).json({ success: false, message: "Your login has been switched off. Please contact support." });
+    await startTrialIfNew(req.partner, user.id);
     await recordDevice(req, user.id);
     res.json({ success: true, token: await newSession(user.id) });
   } catch (err) {
@@ -89,6 +90,17 @@ exports.login = async (req, res) => {
     res.status(500).json({ success: false, message: "Could not log in. Please try again." });
   }
 };
+
+// The partner's free trial starts at a student's first login, once: only for a
+// student who has never had a plan (e.g. added by the partner from the dashboard).
+async function startTrialIfNew(partner, userId) {
+  if (!(partner.trialDays > 0)) return;
+  const now = new Date();
+  await prisma.subscription.updateMany({
+    where: { userId, plan: "NONE" },
+    data: { plan: "PARTNER_TRIAL", status: "active", amount: 0, startDate: now, endDate: new Date(now.getTime() + partner.trialDays * P.DAY) },
+  }).catch((e) => console.warn("portal trial start failed:", e.message));
+}
 
 // Logged-in student of THIS portal only.
 exports.ownStudent = (req, res, next) => {

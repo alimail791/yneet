@@ -88,6 +88,7 @@ exports.apply = async (req, res) => {
         city: P.clean(b.city, 60) || null,
         studentPrice: Math.max(P.cfg.minPrice(), 900),
         platformFee: P.cfg.platformFee(),
+        trialDays: P.cfg.defaultTrialDays(),
         supportWhatsapp: phone,
         agreementAcceptedAt: new Date(),
         agreementIp: req.ip,
@@ -321,7 +322,7 @@ async function createStudent(partner, row, { trial = true } = {}) {
       id, name, phone, email: `${id}@partner.invalid`, isVerified: true, partnerId: partner.id,
       passwordHash: await bcrypt.hash(password, 10),
       profile: { create: { class: classLevel, examYear: new Date().getFullYear() + 1, phone, weakSubjects: [], strongSubjects: [] } },
-      subscription: { create: trial && partner.trialDays > 0 ? trialData(partner) : { plan: "NONE", status: "inactive" } },
+      subscription: { create: { plan: "NONE", status: "inactive" } }, // free trial starts at first login
       streak: { create: {} }, xp: { create: {} },
     },
   });
