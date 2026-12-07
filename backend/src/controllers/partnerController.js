@@ -302,7 +302,13 @@ exports.students = async (req, res) => {
 };
 
 const genPassword = () => String(crypto.randomInt(100000, 1000000));
-async function createStudent(partner, row) {
+// The partner's free trial, for a student who has never had a plan.
+const trialData = (partner) => {
+  const now = new Date();
+  return { plan: "PARTNER_TRIAL", status: "active", amount: 0, startDate: now, endDate: new Date(now.getTime() + partner.trialDays * P.DAY) };
+};
+
+async function createStudent(partner, row, { trial = true } = {}) {
   const name = P.clean(row.name, 80);
   const phone = P.phone10(row.phone);
   if (name.length < 2 || !phone) return { ok: false, message: `Row "${row.name || ""} ${row.phone || ""}": needs a name and a valid 10-digit mobile` };
@@ -315,11 +321,11 @@ async function createStudent(partner, row) {
       id, name, phone, email: `${id}@partner.invalid`, isVerified: true, partnerId: partner.id,
       passwordHash: await bcrypt.hash(password, 10),
       profile: { create: { class: classLevel, examYear: new Date().getFullYear() + 1, phone, weakSubjects: [], strongSubjects: [] } },
-      subscription: { create: { plan: "NONE", status: "inactive" } },
+      subscription: { create: trial && partner.trialDays > 0 ? trialData(partner) : { plan: "NONE", status: "inactive" } },
       streak: { create: {} }, xp: { create: {} },
     },
   });
-  return { ok: true, id, name, phone, password };
+  return { ok: true, id, name, phone, password, trial: trial && partner.trialDays > 0 };
 }
 
 const ownStudent = async (req, res) => {
@@ -331,12 +337,13 @@ const ownStudent = async (req, res) => {
 // POST /api/v1/partner/students { name, phone, password?, classLevel, months? }
 exports.addStudent = async (req, res) => {
   try {
-    const r = await createStudent(req.partner, req.body || {});
+    const months = parseInt(req.body?.months, 10) || 0;
+    // Activating with credits now: no trial on top.
+    const r = await createStudent(req.partner, req.body || {}, { trial: months <= 0 });
     if (!r.ok) return res.status(400).json({ success: false, message: r.message });
-    const months = parseInt(req.body.months, 10) || 0;
     let activation = null;
     if (months > 0) activation = await P.useCredits(req.partner.id, r.id, Math.min(12, months));
-    res.status(201).json({ success: true, student: { id: r.id, name: r.name, phone: r.phone }, password: r.password, activation });
+    res.status(201).json({ success: true, student: { id: r.id, name: r.name, phone: r.phone }, password: r.password, activation, trialDays: r.trial ? req.partner.trialDays : 0 });
   } catch (err) {
     console.error("partner addStudent error:", err);
     res.status(500).json({ success: false, message: "Could not add the student." });
@@ -364,6 +371,18 @@ exports.activate = async (req, res) => {
   const r = await P.useCredits(req.partner.id, u.id, months);
   if (!r.ok) return res.status(400).json({ success: false, message: r.message });
   res.json({ success: true, endDate: r.subscription.endDate, creditsLeft: r.creditsLeft });
+};
+
+// POST /api/v1/partner/students/:id/trial — the partner's free trial, once, for a student who never had a plan
+exports.giveTrial = async (req, res) => {
+  const u = await ownStudent(req, res); if (!u) return;
+  if (!(req.partner.trialDays > 0)) return res.status(400).json({ success: false, message: "Set free-trial days in Branding & settings first." });
+  if (u.subscription && u.subscription.plan !== "NONE") return res.status(400).json({ success: false, message: "This student has already had a trial or a paid plan." });
+  const data = trialData(req.partner);
+  const sub = u.subscription
+    ? await prisma.subscription.update({ where: { userId: u.id }, data })
+    : await prisma.subscription.create({ data: { userId: u.id, ...data } });
+  res.json({ success: true, endDate: sub.endDate });
 };
 
 // POST /api/v1/partner/students/:id/block  { blocked: true|false }

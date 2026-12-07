@@ -59,7 +59,9 @@ export default function PortalPricingPage() {
 
       {active && (
         <div className="card mb-4" style={{ borderLeft: "4px solid var(--green)" }}>
-          <b>Your plan is active</b> till {fmt(user.subscription.endDate)}. Renew early — the new months are added after it ends.
+          {user.subscription.plan === "PARTNER_TRIAL"
+            ? <><b>Your free trial is active</b> till {new Date(user.subscription.endDate).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}. Pay now and your plan continues straight after it.</>
+            : <><b>Your plan is active</b> till {fmt(user.subscription.endDate)}. Renew early — the new months are added after it ends.</>}
         </div>
       )}
 

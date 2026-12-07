@@ -35,6 +35,8 @@ export default function Layout() {
   useEffect(() => {
     const sub = user?.subscription;
     if (!sub?.endDate || sub.status !== "active") return;
+    // Portal free trials are short by design: they get the trial banner instead.
+    if (portal && sub.plan === "PARTNER_TRIAL") return;
     const end = new Date(sub.endDate);
     const hoursLeft = (end - new Date()) / (1000 * 60 * 60);
     if (hoursLeft > 0 && hoursLeft <= 24 && !sessionStorage.getItem("yneet_expiry_notice_shown")) {
@@ -222,6 +224,12 @@ export default function Layout() {
         </div>
       )}
 
+      {portal && user?.subscription?.plan === "PARTNER_TRIAL" && user.subscription.status === "active" && new Date(user.subscription.endDate) > new Date() && (
+        <div style={{ background: "var(--blue-light)", borderBottom: "1px solid var(--gray3)", padding: "8px 14px", display: "flex", gap: 10, alignItems: "center", justifyContent: "center", flexWrap: "wrap", fontSize: 14 }}>
+          <span>🎉 <b>Free trial</b> — full access till {new Date(user.subscription.endDate).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
+          <button className="btn btn-blue btn-sm" onClick={() => navigate("/pricing")}>Choose a plan</button>
+        </div>
+      )}
       <div className="page-content">
         <Outlet />
       </div>

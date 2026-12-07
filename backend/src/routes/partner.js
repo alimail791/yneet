@@ -22,6 +22,7 @@ router.get("/students", c.students);
 router.post("/students", c.addStudent);
 router.post("/students/bulk", c.bulkAdd);
 router.post("/students/:id/activate", c.activate);
+router.post("/students/:id/trial", c.giveTrial);
 router.post("/students/:id/block", c.block);
 router.post("/students/:id/reset-password", c.resetStudentPassword);
 router.get("/students/:id/results", c.studentResults);
