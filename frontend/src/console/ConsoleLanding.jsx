@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { platformName } from "../utils/brand";
 import { PARTNER_TOKEN } from "./consoleApi";
+import { LegalLinks } from "../legal/LegalPages";
 
 // Public landing page of the partner host (partners.<domain> and the bare domain):
 // sells the white-label NEET test series to YouTubers, Instagram pages and teachers.
@@ -166,6 +167,7 @@ export default function ConsoleLanding() {
 
       <footer style={{ padding: 20, textAlign: "center", fontSize: 13, color: "var(--text3)" }}>
         © {new Date().getFullYear()} {name} · <Link to="/agreement" style={{ color: "var(--text3)" }}>Partner terms</Link> · <Link to="/login" style={{ color: "var(--text3)" }}>Partner login</Link>
+        <LegalLinks style={{ marginTop: 10 }} />
       </footer>
     </div>
   );

@@ -4,6 +4,7 @@ import ConsoleAuthPage from "./ConsoleAuthPage";
 import ConsoleAgreement from "./ConsoleAgreement";
 import ConsoleDashboard from "./ConsoleDashboard";
 import ConsoleLanding from "./ConsoleLanding";
+import LegalPage from "../legal/LegalPages";
 import OwnerAdmin, { OwnerLogin } from "./OwnerAdmin";
 import { PARTNER_TOKEN } from "./consoleApi";
 
@@ -31,6 +32,11 @@ export default function ConsoleApp() {
       <Route path="/login" element={<ConsoleAuthPage mode="login" />} />
       <Route path="/forgot" element={<ConsoleAuthPage mode="forgot" />} />
       <Route path="/agreement" element={<ConsoleAgreement />} />
+      <Route path="/terms" element={<LegalPage kind="terms" />} />
+      <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+      <Route path="/refund-policy" element={<LegalPage kind="refund-policy" />} />
+      <Route path="/shipping-policy" element={<LegalPage kind="shipping-policy" />} />
+      <Route path="/contact" element={<LegalPage kind="contact" />} />
       <Route path="/" element={<ConsoleLanding />} />
       <Route path="/dashboard" element={<Private><ConsoleDashboard /></Private>} />
       <Route path="/admin" element={<OwnerAdmin />} />

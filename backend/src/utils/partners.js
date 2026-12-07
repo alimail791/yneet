@@ -21,6 +21,16 @@ const cfg = {
   platformFee: () => parseInt(env("PARTNER_PLATFORM_FEE", "400"), 10),
   holdDays: () => parseInt(env("PARTNER_HOLD_DAYS", "7"), 10),
   gatewayPct: () => parseFloat(env("PARTNER_GATEWAY_FEE_PCT", "2.36")), // Razorpay 2% + 18% GST
+  // Who operates the platform and takes the payments (shown on legal pages).
+  legal: () => ({
+    platform: cfg.platformName(),
+    name: env("PORTAL_LEGAL_NAME", cfg.platformName()),
+    address: env("PORTAL_LEGAL_ADDRESS", ""),
+    email: env("PORTAL_SUPPORT_EMAIL", ""),
+    phone: env("PORTAL_SUPPORT_PHONE", ""),
+    city: env("PORTAL_JURISDICTION_CITY", ""),
+    updated: env("PORTAL_LEGAL_UPDATED", "2026-12-07"),
+  }),
   allowSlugHeader: () => env("NODE_ENV", "development") !== "production" || env("PORTAL_ALLOW_SLUG_HEADER", "") === "1",
 };
 
@@ -142,6 +152,7 @@ function brandView(p) {
     // Students can pay on the portal unless the partner collects money themselves.
     checkout: p.payoutMode !== "credits",
     plans: [1, 3, 6, 12].map((months) => ({ months, price: p.studentPrice * months })),
+    legal: cfg.legal(),
   };
 }
 

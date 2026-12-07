@@ -43,6 +43,8 @@ export const isWhiteLabel = () => state.mode !== "yneet";
 export const portalMissing = () => state.mode === "missing";
 export const brand = () => state.brand || null;
 export const platformName = () => state.platformName || "NEET Partner Portal";
+// Who operates the platform (legal pages, contact). Set on the backend with PORTAL_LEGAL_* env vars.
+export const legal = () => ({ platform: platformName(), name: platformName(), ...(state.legal || state.brand?.legal || {}) });
 
 // The name students see: the partner's brand on a portal, YNeet otherwise.
 export const brandName = () => (isPortal() ? state.brand.name : isConsole() ? platformName() : "YNeet");
