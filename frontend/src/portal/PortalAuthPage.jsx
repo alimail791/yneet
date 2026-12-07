@@ -39,7 +39,7 @@ export default function PortalAuthPage({ mode }) {
         <div style={{ textAlign: "center", marginBottom: 20 }}>
           {b.logoUrl && <img src={b.logoUrl} alt="" style={{ height: 64, width: 64, objectFit: "contain", borderRadius: 12, marginBottom: 8 }} />}
           <h1 style={{ fontSize: 22, fontWeight: 800, color: "var(--blue)" }}>{b.name}</h1>
-          <p style={{ fontSize: 14, color: "var(--text2)" }}>{register ? "Create your account to start NEET mock tests" : "Log in to your NEET test series"}</p>
+          <p style={{ fontSize: 14, color: "var(--text2)" }}>{register ? (b.trialDays > 0 ? `Create your account — ${b.trialDays}-day free trial, no payment needed` : "Create your account to start NEET mock tests") : "Log in to your NEET test series"}</p>
         </div>
         {register && (
           <div className="form-group"><label className="form-label">Full name</label>
@@ -58,7 +58,7 @@ export default function PortalAuthPage({ mode }) {
           </div>
         )}
         {error && <p style={{ color: "var(--red)", fontSize: 14, marginBottom: 10 }}>{error}</p>}
-        <button className="btn btn-blue btn-full" disabled={busy}>{busy ? "Please wait..." : register ? "Create account" : "Log in"}</button>
+        <button className="btn btn-blue btn-full" disabled={busy}>{busy ? "Please wait..." : register ? (b.trialDays > 0 ? "Start free trial" : "Create account") : "Log in"}</button>
         <p style={{ textAlign: "center", fontSize: 14, marginTop: 16, color: "var(--text2)" }}>
           {register ? <>Already have an account? <Link to="/login" style={{ color: "var(--blue-mid)", fontWeight: 700 }}>Log in</Link></>
             : <>New here? <Link to="/register" style={{ color: "var(--blue-mid)", fontWeight: 700 }}>Create an account</Link></>}

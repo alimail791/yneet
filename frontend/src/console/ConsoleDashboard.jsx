@@ -112,7 +112,8 @@ function Students({ p }) {
     try {
       const { data } = await consoleApi.post("/partner/students", form);
       if (data.activation && !data.activation.ok) alert(`Student added, but not activated: ${data.activation.message}`);
-      if (window.confirm(`Added ${data.student.name}. Password: ${data.password}\n\nSend the login on WhatsApp now?`)) sendLogin(data.student, data.password);
+      const extra = data.trialDays ? `\nFree trial: ${data.trialDays} day(s) started.` : "";
+      if (window.confirm(`Added ${data.student.name}. Password: ${data.password}${extra}\n\nSend the login on WhatsApp now?`)) sendLogin(data.student, data.password);
       setForm({ name: "", phone: "", classLevel: "12th", months: 0 }); load();
     } catch (err) { alert(errMsg(err)); }
   };
@@ -135,6 +136,9 @@ function Students({ p }) {
         if (!m) return;
         const { data } = await consoleApi.post(`/partner/students/${s.id}/activate`, { months: Number(m) });
         alert(`Active till ${fmt(data.endDate)}. Credits left: ${data.creditsLeft}`);
+      } else if (what === "trial") {
+        const { data } = await consoleApi.post(`/partner/students/${s.id}/trial`);
+        alert(`Free trial on till ${new Date(data.endDate).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}.`);
       } else if (what === "reset") {
         if (!window.confirm(`Reset ${s.name}'s password? They will be logged out everywhere.`)) return;
         const { data } = await consoleApi.post(`/partner/students/${s.id}/reset-password`);
@@ -186,7 +190,7 @@ function Students({ p }) {
         <div style={{ flex: "2 1 160px" }}><label className="form-label">Student name</label><input className="form-input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
         <div style={{ flex: "1 1 130px" }}><label className="form-label">Mobile</label><input className="form-input" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} inputMode="numeric" required /></div>
         <div style={{ flex: "1 1 110px" }}><label className="form-label">Class</label><select className="form-input" value={form.classLevel} onChange={(e) => setForm({ ...form, classLevel: e.target.value })}>{["11th", "12th", "Dropper", "10th", "9th"].map((c) => <option key={c}>{c}</option>)}</select></div>
-        <div style={{ flex: "1 1 130px" }}><label className="form-label">Activate now (credits)</label><select className="form-input" value={form.months} onChange={(e) => setForm({ ...form, months: Number(e.target.value) })}><option value={0}>No — student pays</option>{[1, 3, 6, 12].map((m) => <option key={m} value={m}>{m} month(s)</option>)}</select></div>
+        <div style={{ flex: "1 1 130px" }}><label className="form-label">Activate now (credits)</label><select className="form-input" value={form.months} onChange={(e) => setForm({ ...form, months: Number(e.target.value) })}><option value={0}>{p.trialDays > 0 ? `No — free trial (${p.trialDays} day${p.trialDays > 1 ? "s" : ""}), then student pays` : "No — student pays"}</option>{[1, 3, 6, 12].map((m) => <option key={m} value={m}>{m} month(s)</option>)}</select></div>
         <button className="btn btn-blue">Add student</button>
         <button type="button" className="btn btn-outline" onClick={() => fileRef.current.click()}>Upload CSV</button>
         <input ref={fileRef} type="file" accept=".csv" style={{ display: "none" }} onChange={(e) => e.target.files[0] && bulk(e.target.files[0])} />
@@ -205,12 +209,13 @@ function Students({ p }) {
             <tbody>{rows.map((s) => (
               <tr key={s.id} style={{ borderTop: "1px solid var(--gray3)" }}>
                 <td style={{ padding: 6 }}><b>{s.name}</b> · {s.class}<br /><a href={wa(s.phone, "")} target="_blank" rel="noreferrer">{s.phone}</a>{s.devices7d > 3 && <span className="chip chip-red" style={{ marginLeft: 6 }}>{s.devices7d} devices</span>}</td>
-                <td>{s.blocked ? <span className="chip chip-red">switched off</span> : s.active ? <span className="chip chip-green">till {fmt(s.endDate)}</span> : <span className="chip chip-amber">not active</span>}</td>
+                <td>{s.blocked ? <span className="chip chip-red">switched off</span> : s.active ? <span className={`chip ${s.plan === "PARTNER_TRIAL" ? "chip-blue" : "chip-green"}`}>{s.plan === "PARTNER_TRIAL" ? "free trial" : "paid"} till {fmt(s.endDate)}</span> : <span className="chip chip-amber">not active</span>}</td>
                 <td>{s.tests}{s.avgAccuracy != null && <> · {s.avgAccuracy}%</>}</td>
                 <td>{fmt(s.lastActive)}</td>
                 <td style={{ whiteSpace: "nowrap" }}>
                   <button className="btn btn-outline btn-sm" onClick={() => act(s, "results")}>Results</button>{" "}
                   <button className="btn btn-outline btn-sm" onClick={() => act(s, "activate")}>Activate</button>{" "}
+                  {p.trialDays > 0 && s.plan === "NONE" && <><button className="btn btn-outline btn-sm" onClick={() => act(s, "trial")}>Free trial</button>{" "}</>}
                   <button className="btn btn-outline btn-sm" onClick={() => act(s, "reset")}>Reset password</button>{" "}
                   <button className="btn btn-outline btn-sm" onClick={() => act(s, "block")}>{s.blocked ? "Switch on" : "Switch off"}</button>
                 </td>
@@ -396,7 +401,7 @@ function Settings({ p, onSaved }) {
         <h2 style={{ fontSize: 16, fontWeight: 800, marginBottom: 10 }}>Price</h2>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
           {field(`Price per student per month (₹, min ₹${Math.max(p.minPrice, p.platformFee + 50)})`, "studentPrice", { type: "number", min: Math.max(p.minPrice, p.platformFee + 50) })}
-          <div className="form-group"><label className="form-label">Free trial days for new students</label><select className="form-input" value={f.trialDays} onChange={set("trialDays")}>{[0, 1, 2, 3, 5, 7].map((d) => <option key={d} value={d}>{d === 0 ? "No trial" : `${d} days`}</option>)}</select></div>
+          <div className="form-group"><label className="form-label">Free trial days for new students</label><select className="form-input" value={f.trialDays} onChange={set("trialDays")}>{[0, 1, 2, 3, 5, 7].map((d) => <option key={d} value={d}>{d === 0 ? "No trial" : `${d} day${d > 1 ? "s" : ""}`}</option>)}</select></div>
         </div>
         <p style={{ fontSize: 13, color: "var(--text2)" }}>You get about <b>{inr(shareEach)}</b> per student per month (₹{f.studentPrice} − ₹{p.platformFee} platform fee − ~2.36% gateway charges).</p>
       </div>
