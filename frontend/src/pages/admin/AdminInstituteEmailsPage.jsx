@@ -59,7 +59,7 @@ export default function AdminInstituteEmailsPage() {
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>Institute pack: email follow-ups</h1>
           <p style={{ color: "var(--text2)", fontSize: 14 }}>
-            4 automatic emails to schools, institutes and coaching centres, offering the free 14-day pilot and the institute pack.
+            4 automatic emails to schools, institutes and coaching centres, offering the free 4-day pilot and the institute pack.
           </p>
         </div>
         <button className={d.enabled ? "btn btn-outline" : "btn btn-blue"} disabled={busy || !d.configured} onClick={toggle}>

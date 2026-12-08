@@ -138,7 +138,7 @@ const sendVerifyEmail = async (user, link) => {
     subject: "Confirm your email to keep your free YNeet trial",
     html: `<div style="${baseStyle}">${header}
       <h2 style="color:#0f172a">Hi ${user.name}, one tap to confirm</h2>
-      <p style="color:#475569;font-size:15px;line-height:1.6">Confirm your email so your free 30-day YNeet trial keeps running.</p>
+      <p style="color:#475569;font-size:15px;line-height:1.6">Confirm your email so your free 7-day YNeet trial keeps running.</p>
       <a href="${link}" style="${btnStyle}background:#2563eb;color:white;">Confirm my email →</a>
       <p style="color:#94a3b8;font-size:12px">This link works for 7 days. If you didn't sign up for YNeet, ignore this email.</p>
     </div>`,
@@ -146,21 +146,49 @@ const sendVerifyEmail = async (user, link) => {
 };
 
 
-// Day 27 of the free 30-day trial: tell the parent what the month achieved and how to continue.
-// Sent once (the daily job picks students exactly on day 27).
+const whenLeft = (n) => (n <= 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`);
+const statRow = (k, v) => `<tr><td style="padding:8px 0;color:#64748b;border-bottom:1px solid #e2e8f0;">${k}</td><td style="padding:8px 0;text-align:right;font-weight:700;color:#1e293b;border-bottom:1px solid #e2e8f0;">${v}</td></tr>`;
+
+// Free trial ends in 2 days / tomorrow (utils/trialReminders.js): show the student
+// what they did in the trial and the plans, so carrying on is one tap.
+const sendTrialReminder = async (user, t) => {
+  const url = `${process.env.FRONTEND_URL || "https://app.yneet.in"}/pricing`;
+  const first = escHtml(String(user.name || "there").split(" ")[0]);
+  const when = whenLeft(t.daysLeft);
+  await send({
+    to: user.email,
+    subject: t.daysLeft === 1 ? `Your YNeet free trial ends tomorrow` : `Your YNeet free trial ends ${when}`,
+    html: `<div style="${baseStyle}">${header}
+      <h2 style="color:#0f172a">Hi ${first}, your free trial ends ${when}</h2>
+      <p style="color:#475569;font-size:15px;line-height:1.6">${t.tests || t.solved ? "Here is what you did in your trial:" : "You haven't taken a test yet. There's still time — one chapter test takes 20 minutes and shows every explanation."}</p>
+      ${t.tests || t.solved ? `<table style="width:100%;border-collapse:collapse;font-size:14px">
+        ${statRow("Days studied", t.activeDays)}
+        ${statRow("Tests taken", t.tests)}
+        ${statRow("Questions solved", t.solved)}
+      </table>` : ""}
+      <p style="color:#475569;font-size:15px;line-height:1.6;margin-top:18px">Keep every mock test, PYQ and explanation open: <b>₹399 a month</b> for Class 11–12 (₹299 for Class 9–10, ₹499 for droppers). One-time payment, no auto-debit. Your tests and mistake notebook stay saved.</p>
+      <a href="${url}" style="${btnStyle}background:#2563eb;color:white;">See plans →</a>
+      <p style="color:#475569;font-size:14px;line-height:1.6">Can't pay right now? Invite 2 friends who confirm their WhatsApp number and get 1 month free.</p>
+    </div>`,
+  });
+};
+
+// Free trial ends in 2 days: tell the parent what the trial achieved and how to continue.
+// Sent once per trial (utils/trialReminders.js).
 const sendParentTrialEnding = async (parentEmail, t) => {
   const url = `${process.env.FRONTEND_URL || "https://app.yneet.in"}/pricing`;
   const first = escHtml(String(t.name || "Your child").split(" ")[0]);
   const mock = t.firstMock != null
     ? (t.latestMock != null ? `${t.firstMock} → <b>${t.latestMock}</b> out of 720` : `<b>${t.firstMock}</b> out of 720`)
     : null;
-  const row = (k, v) => `<tr><td style="padding:8px 0;color:#64748b;border-bottom:1px solid #e2e8f0;">${k}</td><td style="padding:8px 0;text-align:right;font-weight:700;color:#1e293b;border-bottom:1px solid #e2e8f0;">${v}</td></tr>`;
+  const row = statRow;
+  const when = whenLeft(t.daysLeft ?? 2);
   await send({
     to: parentEmail,
-    subject: `${first}'s free YNeet month ends in 3 days`,
+    subject: `${first}'s free YNeet trial ends ${when}`,
     html: `<div style="${baseStyle}">${header}
-      <h2 style="color:#0f172a">${first}'s free month ends in 3 days</h2>
-      <p style="color:#475569;font-size:15px;line-height:1.6">Here is what ${first} did on YNeet in the last 4 weeks:</p>
+      <h2 style="color:#0f172a">${first}'s free trial ends ${when}</h2>
+      <p style="color:#475569;font-size:15px;line-height:1.6">Here is what ${first} did on YNeet during the free trial:</p>
       <table style="width:100%;border-collapse:collapse;font-size:14px">
         ${row("Days studied", t.activeDays)}
         ${row("Tests taken", t.tests)}
@@ -190,4 +218,4 @@ const sendPartnerCode = async (partner, code) => {
   });
 };
 
-module.exports = { sendPartnerCode, escHtml, ADMIN_ALERT_EMAIL, sendParentTrialEnding, sendVerifyEmail, sendExpiryReminder, sendParentDigest, sendInactivityReminder, sendCreatorCode, sendCreatorSignupAlert };
+module.exports = { sendPartnerCode, escHtml, ADMIN_ALERT_EMAIL, sendParentTrialEnding, sendTrialReminder, sendVerifyEmail, sendExpiryReminder, sendParentDigest, sendInactivityReminder, sendCreatorCode, sendCreatorSignupAlert };

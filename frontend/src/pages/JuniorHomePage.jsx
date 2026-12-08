@@ -50,7 +50,7 @@ export default function JuniorHomePage() {
         <h2 style={{ fontSize: 16, fontWeight: 800, color: "var(--amber)" }}>🎯 Dreaming of becoming a doctor?</h2>
         <p style={{ fontSize: 13.5, color: "var(--text2)", marginTop: 4 }}>
           From Class 9, <strong>NEET Foundation</strong> adds Foundation tests, the mistake notebook and WhatsApp doubt support —
-          30 days free{isAppMode ? "" : ", then ₹299/month"}. When you move to Class 9, update your class in your <Link to="/profile">profile</Link> to start.
+          7 days free{isAppMode ? "" : ", then ₹299/month"}. When you move to Class 9, update your class in your <Link to="/profile">profile</Link> to start.
         </p>
       </div>
     </div>

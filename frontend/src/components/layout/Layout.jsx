@@ -230,6 +230,19 @@ export default function Layout() {
           <button className="btn btn-blue btn-sm" onClick={() => navigate("/pricing")}>Choose a plan</button>
         </div>
       )}
+      {!portal && !junior && !inTest && user?.subscription?.plan === "TRIAL_30D" && user.subscription.status === "active" && new Date(user.subscription.endDate) > new Date() && (() => {
+        // Free 7-day trial countdown, on every page. India calendar days, so it
+        // matches the "ends tomorrow" WhatsApp / email reminders.
+        const ist = (d) => new Date(new Date(d).getTime() + 5.5 * 3600e3).toISOString().slice(0, 10);
+        const left = Math.round((Date.parse(ist(user.subscription.endDate)) - Date.parse(ist(Date.now()))) / 864e5);
+        const urgent = left <= 2;
+        return (
+          <div style={{ background: urgent ? "#fff7ed" : "var(--blue-light)", borderBottom: `1px solid ${urgent ? "#fed7aa" : "var(--gray3)"}`, padding: "8px 14px", display: "flex", gap: 10, alignItems: "center", justifyContent: "center", flexWrap: "wrap", fontSize: 14 }}>
+            <span>⏳ <b>Free trial: {left <= 0 ? "last day today" : left === 1 ? "ends tomorrow" : `${left} days left`}</b>{left > 2 ? " · take a full mock test while everything is open" : " · your tests and notes stay saved"}</span>
+            {!isAppMode && <button className="btn btn-blue btn-sm" onClick={() => navigate("/pricing")}>See plans</button>}
+          </div>
+        );
+      })()}
       <div className="page-content">
         <Outlet />
       </div>
@@ -263,7 +276,7 @@ export default function Layout() {
             <div style={{ fontSize: 40, marginBottom: 10 }}>🎁</div>
             <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>Get 15 days of YNeet free!</h2>
             <p style={{ fontSize: 14, color: "var(--text2)", lineHeight: 1.5, marginBottom: 20 }}>
-              Every friend who joins with your link and confirms their WhatsApp number gets you 15 days free. 2 friends = 1 month. Your friends get 45 days free too.
+              Every friend who joins with your link and confirms their WhatsApp number gets you 15 days free. 2 friends = 1 month. Your friends get 14 days free too.
             </p>
             <div style={{ display: "flex", gap: 10, justifyContent: "center" }}>
               <button className="btn btn-outline" onClick={() => setReferralPopup(false)}>Maybe later</button>

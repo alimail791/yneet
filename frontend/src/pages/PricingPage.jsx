@@ -145,10 +145,10 @@ export default function PricingPage() {
             <>
               <h1 style={{ fontSize: 22, fontWeight: 800, marginBottom: 8 }}>Start your free trial</h1>
               <p style={{ color: "var(--text2)", fontSize: 14, marginBottom: 18 }}>
-                {trial?.days || 30} days of full access: NEET questions, mock tests, AI explanations and Shorts. No payment needed.
+                {trial?.days || 7} days of full access: NEET questions, mock tests, AI explanations and Shorts. No payment needed.
               </p>
               <button style={blueBtn} disabled={startingTrial} onClick={startTrial}>
-                {startingTrial ? "Starting..." : `Start ${trial?.days || 30}-day free trial`}
+                {startingTrial ? "Starting..." : `Start ${trial?.days || 7}-day free trial`}
               </button>
             </>
           ) : (
@@ -227,9 +227,9 @@ export default function PricingPage() {
               <div className="card" style={{ padding: 24, textAlign: "left", border: "2px solid var(--green)" }}>
                 <p style={{ fontSize: 13, fontWeight: 700, color: "var(--green)", textTransform: "uppercase", letterSpacing: 0.4 }}>Start free</p>
                 <p style={{ fontSize: 26, fontWeight: 800, color: "var(--text)", marginTop: 6 }}>₹0</p>
-                <p style={{ fontSize: 13, color: "var(--text3)", marginBottom: 16 }}>{trial?.days || 30} days full access · no payment needed</p>
+                <p style={{ fontSize: 13, color: "var(--text3)", marginBottom: 16 }}>{trial?.days || 7} days full access · no payment needed</p>
                 <button className="btn" style={{ ...blueBtn, background: "var(--green)" }} disabled={startingTrial} onClick={startTrial}>
-                  {startingTrial ? "Starting..." : `Start ${trial?.days || 30}-day free trial`}
+                  {startingTrial ? "Starting..." : `Start ${trial?.days || 7}-day free trial`}
                 </button>
               </div>
             )}

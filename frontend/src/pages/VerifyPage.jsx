@@ -53,7 +53,7 @@ export default function VerifyPage() {
         </h1>
         <p style={{ color: "var(--text2)", fontSize: 14, lineHeight: 1.6 }}>
           {v.blocked ? "Your free trial is paused until you confirm your WhatsApp number or email. It takes 10 seconds."
-            : `Keep your free 30-day trial running — ${daysLeft} day${daysLeft === 1 ? "" : "s"} left to confirm.`}
+            : `Keep your free 7-day trial running — ${daysLeft} day${daysLeft === 1 ? "" : "s"} left to confirm.`}
         </p>
 
         <label style={{ display: "block", marginTop: 20, fontSize: 13, fontWeight: 600, color: "var(--text)" }}>WhatsApp number</label>

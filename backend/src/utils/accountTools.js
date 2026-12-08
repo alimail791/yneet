@@ -50,13 +50,13 @@ async function changeClass(userId, newClass, { force = false } = {}) {
   }
   await prisma.profile.update({ where: { userId }, data: { class: newClass } });
 
-  // Leaving the free Junior classes (6–8) for Class 9+: a fresh 30-day trial of the
+  // Leaving the free Junior classes (6–8) for Class 9+: a fresh 7-day trial of the
   // paid content, once — the ladder only goes up, so this can't repeat.
   let trialStarted = false;
   const sub = user.subscription;
   const paidActive = sub && sub.status === "active" && sub.endDate && new Date(sub.endDate) > new Date() && !["TRIAL_30D", "NONE"].includes(sub.plan);
   if (JUNIOR.includes(from) && !JUNIOR.includes(newClass) && !paidActive) {
-    const s = new Date(), e = new Date(s); e.setDate(e.getDate() + 30);
+    const s = new Date(), e = new Date(s); e.setDate(e.getDate() + 7);
     await prisma.subscription.upsert({
       where: { userId },
       update: { plan: "TRIAL_30D", status: "active", startDate: s, endDate: e, amount: 0, expiryReminderSent: false },

@@ -2,7 +2,7 @@
 // Each NEET chapter gets up to FREE_PER_CHAPTER questions — previous-year (PYQ)
 // questions first, newest year first — with answers and explanations, so Google
 // can index real content. The full chapter (timed test, score, weak topics)
-// stays inside YNeet behind the free 30-day trial.
+// stays inside YNeet behind the free 7-day trial.
 const { PrismaClient } = require("@prisma/client");
 const { labelSource } = require("../utils/pyqSource");
 const prisma = new PrismaClient();

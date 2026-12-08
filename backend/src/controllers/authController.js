@@ -16,8 +16,9 @@ const toClassLevel = (raiseUser) => {
 };
 
 // Trial length for a student who joined with a friend's referral link
-// (everyone else gets 30 days). Shown as "45 days free" on share links.
-const REFERRED_TRIAL_DAYS = 45;
+// (everyone else gets TRIAL_DAYS). Shown as "14 days free" on share links.
+const TRIAL_DAYS = 7;
+const REFERRED_TRIAL_DAYS = 14;
 
 // Number of submitted tests — the app sends brand-new students to a short
 // starter test first (students who finish one test come back far more often).
@@ -99,8 +100,8 @@ const provisionFromRaiseAcademy = async (token) => {
             strongSubjects: [],
           },
         },
-        // Every new student starts with the free 30-day full-access trial.
-        subscription: { create: (() => { const s = new Date(), e = new Date(s); e.setDate(e.getDate() + 30); return { plan: "TRIAL_30D", status: "active", amount: 0, startDate: s, endDate: e }; })() },
+        // Every new student starts with the free 7-day full-access trial.
+        subscription: { create: (() => { const s = new Date(), e = new Date(s); e.setDate(e.getDate() + TRIAL_DAYS); return { plan: "TRIAL_30D", status: "active", amount: 0, startDate: s, endDate: e }; })() },
         streak: { create: {} },
         xp: { create: {} },
       },

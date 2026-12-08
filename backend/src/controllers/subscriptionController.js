@@ -15,9 +15,11 @@ const PLANS = {
   MONTHLY: { label: "Monthly Full Access" }, // amount varies by class tier and months bought — see utils/pricing.js; always ends at month-end
 };
 
-// Free trial: 30 days of full access, no payment, once per student. Replaces the
+// Free trial: 7 days of full access, no payment, once per student (30 days until
+// Dec 2026 — trials started before then keep their stored end date). Replaces the
 // old paid ₹99 5-day trial (TRIAL_5D rows from before stay valid till they end).
-const TRIAL_DAYS = 30;
+// The plan key stays "TRIAL_30D" because the DB rows, WA-bot and reports use it.
+const TRIAL_DAYS = 7;
 const TRIAL_PLAN = "TRIAL_30D";
 // A student can buy 1..MAX_MONTHS months of the MONTHLY plan in one payment.
 const { MAX_MONTHS, tierFor, priceRupees, priceTable } = require("../utils/pricing");
@@ -82,7 +84,7 @@ exports.getMySubscription = async (req, res) => {
   res.json({ success: true, subscription: sub, isActive });
 };
 
-// POST /api/v1/subscription/start-trial — activates the free 30-day trial (once per student).
+// POST /api/v1/subscription/start-trial — activates the free 7-day trial (once per student).
 exports.startTrial = async (req, res) => {
   try {
     // Class 6–8 is already free; keep the trial for when they move to Class 9.

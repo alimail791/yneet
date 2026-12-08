@@ -27,7 +27,7 @@ export const YNEET = [
     headline: "*70,000+* NEET\nquestions. Free to start.",
     sub: "Previous-year papers, chapter tests and full mocks in one app.",
     points: ["NEET PYQs 2016–2026 with explanations", "Chapter tests + full mocks with +4/−1 marking", "Score, rank and weak chapters after every test"],
-    cta: "Start free — 30 days", url: "yneet.in", tags: ["NEETPYQ", "NEETMockTest"],
+    cta: "Start free — 7 days", url: "yneet.in", tags: ["NEETPYQ", "NEETMockTest"],
   },
   {
     audience: "Parents", label: "Readiness test",
@@ -41,7 +41,7 @@ export const YNEET = [
     headline: "NEET coaching?\nLess than *₹5 a day*\nper student",
     sub: "Your students practise daily at home. You see everything live.",
     points: ["Live progress per student and chapter", "Weekly progress report for parents", "Class 6–8 students free — no seat used"],
-    cta: "Free 14-day pilot, 5 students", url: "yneet.in/institutes", tags: ["NEETCoaching", "CoachingCentre"],
+    cta: "Free 4-day pilot, 5 students", url: "yneet.in/institutes", tags: ["NEETCoaching", "CoachingCentre"],
   },
   {
     audience: "Students", label: "All-India Mock",
@@ -89,7 +89,7 @@ export const YNEET = [
     audience: "Students", label: "Refer & earn",
     headline: "Bring 2 friends.\nGet *1 month free*.",
     sub: "Every friend who joins and confirms WhatsApp = 15 days free for you.",
-    points: ["Share your own invite link", "Friends get a 45-day free trial", "No limit — keep earning free months"],
+    points: ["Share your own invite link", "Friends get a 14-day free trial", "No limit — keep earning free months"],
     cta: "Invite friends", url: "yneet.in", tags: ["ReferAndEarn", "NEETPreparation"],
   },
   {
@@ -148,7 +148,7 @@ export const CLASSCOACH = [
     audience: "Coaching centres", label: "Institute plan",
     headline: "One system for\nyour *whole institute*",
     sub: "Every teacher, every batch — one dashboard.",
-    points: ["Admin creates teacher logins", "Tests, grading and reports for every batch", "Free 14-day trial: 2 teachers, 20 students"],
+    points: ["Admin creates teacher logins", "Tests, grading and reports for every batch", "Free 4-day trial: 2 teachers, 20 students"],
     cta: "Start the free trial", url: "classcoach.in/pricing", tags: ["CoachingInstitute", "EdTech"],
   },
   {
@@ -226,7 +226,7 @@ export const CLASSCOACH = [
     headline: "Home tutor?\nRun it like a *pro coaching*",
     sub: "Big institutes have software. Now you do too.",
     points: ["Tests, grading and reports in one place", "Student and parent logins", "Works from your phone"],
-    cta: "Start free — 14 days", url: "classcoach.in", tags: ["HomeTutor", "TuitionTeacher"],
+    cta: "Start free — 7 days", url: "classcoach.in", tags: ["HomeTutor", "TuitionTeacher"],
   },
   {
     audience: "Teachers", label: "Get your Sunday back",

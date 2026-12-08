@@ -72,7 +72,7 @@ export default function AdminUsersPage() {
     setSaving(true);
     try {
       const { data } = await api.put(`/admin/users/${manageUser.id}/class`, { class: classForm });
-      alert(`Class changed: ${data.from} → ${data.to}${data.trialStarted ? ". A fresh 30-day trial was started." : "."}`);
+      alert(`Class changed: ${data.from} → ${data.to}${data.trialStarted ? ". A fresh 7-day trial was started." : "."}`);
       closeManage();
       load();
     } catch (err) { alert(err?.response?.data?.message || "Update failed"); }
@@ -196,7 +196,7 @@ export default function AdminUsersPage() {
                 <label className="form-label">Plan</label>
                 <select className="form-select" value={subForm.plan} onChange={e => setSubForm(f => ({ ...f, plan: e.target.value }))}>
                   <option value="NONE">None</option>
-                  <option value="TRIAL_30D">30-Day Free Trial</option>
+                  <option value="TRIAL_30D">7-Day Free Trial</option>
                   <option value="TRIAL_5D">5-Day Trial (old ₹99)</option>
                   <option value="MONTHLY">Monthly</option>
                   <option value="REFERRAL_FREE">Referral Free Days</option>
@@ -231,7 +231,7 @@ export default function AdminUsersPage() {
               <button className="btn btn-blue btn-sm" onClick={saveClass} disabled={saving || classForm === manageUser.class}>Save Class</button>
             </div>
             <p style={{ fontSize: 11.5, color: "var(--text3)", marginBottom: 22 }}>
-              Changes it on the Raise Academy login too. Moving from Class 6–8 to Class 9 or above starts a 30-day trial if they have no paid plan.
+              Changes it on the Raise Academy login too. Moving from Class 6–8 to Class 9 or above starts a 7-day trial if they have no paid plan.
             </p>
 
             <h3 style={{ fontSize: 14, fontWeight: 700, marginBottom: 10, borderTop: "1px solid var(--gray3)", paddingTop: 18 }}>Role</h3>

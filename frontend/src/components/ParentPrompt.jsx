@@ -53,7 +53,7 @@ export default function ParentPrompt() {
   const daysLeft = active ? Math.ceil((end - new Date()) / 864e5) : 0;
   const trial = String(sub?.plan || "").startsWith("TRIAL");
   const hadPlan = !!sub?.startDate;
-  const ending = !free && !isAppMode && ((active && daysLeft <= 7) || (!active && hadPlan));
+  const ending = !free && !isAppMode && ((active && daysLeft <= (trial ? 2 : 7)) || (!active && hadPlan));
 
   const save = async () => {
     const d = num.replace(/\D/g, "").slice(-10);

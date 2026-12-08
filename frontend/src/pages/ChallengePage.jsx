@@ -9,7 +9,7 @@ const API = import.meta.env.VITE_API_URL || "/api/v1";
 
 // Public page for a challenge link (app.yneet.in/c/:attemptId), shared on WhatsApp.
 // Signed in → take the same test now. New → sign up with the friend's referral
-// code (45 days free); after sign-up the app brings them straight back here.
+// code (14 days free); after sign-up the app brings them straight back here.
 export default function ChallengePage() {
   const { attemptId } = useParams();
   const { user } = useAuth();
@@ -61,7 +61,7 @@ export default function ChallengePage() {
           <p style={{ fontSize: 15, fontWeight: 700, marginBottom: 6 }}>Can you beat {c.name}?</p>
           <p style={{ fontSize: 13, color: "var(--text2)", marginBottom: 14 }}>
             Same questions, same time limit, real NEET marking (+4 / −1).
-            {!user && " Sign up free to take it — you get 45 days of full YNeet access."}
+            {!user && " Sign up free to take it — you get 14 days of full YNeet access."}
           </p>
           <button className="btn btn-blue btn-full" disabled={busy} onClick={accept}>
             {busy ? "Starting…" : user ? "Accept challenge →" : "Sign up free & accept →"}

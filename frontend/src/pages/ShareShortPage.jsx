@@ -72,7 +72,7 @@ export default function ShareShortPage() {
 
         <div className="motiv-card" style={{ marginTop: 16, textAlign: "center" }}>
           <p style={{ fontWeight: 800, fontSize: 17 }}>Learn every NEET concept like this</p>
-          <p style={{ fontSize: 13.5, opacity: 0.9, margin: "4px 0 12px" }}>Shorts, mock tests, daily quiz and doubt support. 30 days free. Free for Class 6–8.</p>
+          <p style={{ fontSize: 13.5, opacity: 0.9, margin: "4px 0 12px" }}>Shorts, mock tests, daily quiz and doubt support. 7 days free. Free for Class 6–8.</p>
           <a className="btn" style={{ background: "#fff", color: "var(--blue)" }} href={SIGNUP}>Start free on YNeet</a>
         </div>
 

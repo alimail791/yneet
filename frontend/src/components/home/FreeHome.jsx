@@ -31,7 +31,7 @@ export default function FreeHome() {
       <div className="card" style={{ marginBottom: 14, background: "linear-gradient(135deg,var(--blue-mid),var(--purple))", color: "#fff" }}>
         <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 4 }}>🎁 Get 1 month free</div>
         <p style={{ fontSize: 13, opacity: 0.9, marginBottom: 10 }}>
-          Invite 2 friends — each friend who confirms their WhatsApp number gives you 15 days of full access. Your friends get 45 days free.
+          Invite 2 friends — each friend who confirms their WhatsApp number gives you 15 days of full access. Your friends get 14 days free.
         </p>
         <button className="btn btn-full" style={{ background: "#fff", color: "var(--blue-mid)", fontWeight: 700 }} onClick={() => navigate("/referral")}>Invite friends</button>
       </div>

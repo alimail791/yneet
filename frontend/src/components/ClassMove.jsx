@@ -18,14 +18,14 @@ export default function ClassMove() {
   if (!current) return null;
 
   const move = async () => {
-    const extra = current === "8th" ? "\n\nFrom Class 9 you get NEET Foundation tests. You'll get 30 days of full access free." :
+    const extra = current === "8th" ? "\n\nFrom Class 9 you get NEET Foundation tests. You'll get 7 days of full access free." :
       current === "12th" ? "\n\nAs a Dropper you'll get full NEET mocks and revision for the next NEET." : "";
     if (!window.confirm(`Move from ${label(current)} to ${label(next)}?\n\nYour tests, progress and plan stay. Questions and tests will switch to ${label(next)}. You can only move up once every few months.${extra}`)) return;
     setBusy(true); setMsg(null);
     try {
       const { data } = await api.post("/user/next-class", { to: next });
       await refreshUser?.();
-      setMsg({ ok: true, text: `Done! You're now in ${label(data.to)}.${data.trialStarted ? " Your 30-day free trial has started." : ""}` });
+      setMsg({ ok: true, text: `Done! You're now in ${label(data.to)}.${data.trialStarted ? " Your 7-day free trial has started." : ""}` });
     } catch (e) {
       setMsg({ ok: false, text: e?.response?.data?.message || "Couldn't change your class. Please try again or message us on WhatsApp." });
     }

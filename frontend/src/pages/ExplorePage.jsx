@@ -76,7 +76,7 @@ const SECTIONS = [
   {
     title: "About NEET & YNeet",
     items: [
-      { icon: "🎁", title: "What you get free", desc: "Everything in your free 30 days.", to: open("/neet-trial", "What you get free") },
+      { icon: "🎁", title: "What you get free", desc: "Everything in your free 7 days.", to: open("/neet-trial", "What you get free") },
       { icon: "👨‍👩‍👧", title: "For parents", desc: "Weekly progress reports and what your child gets.", to: open("/neet-parents", "For parents") },
       { icon: "🏫", title: "About Raise Academy", desc: "Who we are, in Avadi, Chennai.", to: open("/about", "About us") },
       { icon: "🛟", title: "Help & FAQ", desc: "Answers to common questions.", to: open("/help", "Help & FAQ") },
@@ -116,7 +116,7 @@ export default function ExplorePage() {
           <span style={{ fontWeight: 800, fontSize: 22 }}>YNeet</span>
         </div>
         <h1 style={{ fontSize: 24, fontWeight: 800, margin: "18px 0 6px", lineHeight: 1.2 }}>NEET prep that fits your class</h1>
-        <p style={{ fontSize: 14.5, opacity: 0.9 }}>Free for Class 6–8 · 30 days free for Class 9–12 &amp; droppers. Try everything below, no login needed.</p>
+        <p style={{ fontSize: 14.5, opacity: 0.9 }}>Free for Class 6–8 · 7 days free for Class 9–12 &amp; droppers. Try everything below, no login needed.</p>
         <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
           {user ? (
             <Link to="/" className="btn" style={{ background: "#f5a623", color: "#1e1b4b", fontWeight: 800 }}>Go to my YNeet →</Link>

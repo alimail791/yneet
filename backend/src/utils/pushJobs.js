@@ -1,6 +1,6 @@
 // Scheduled push notifications (India time):
 //   07:00  Question of the Day                       → everyone with notifications on
-//   18:00  "Your free trial ends in 3 days"          → trial users on day 27
+//   18:00  "2 days left" / "ends tomorrow"          → free-trial users
 //   17:00  Mon: Concept Map Monday · Wed: new Brain Teaser (Class 6–8) · Fri: Ask YNeet Friday
 //   19:00  "Today's 60-Second Sprint is waiting"     → anyone who hasn't played today
 //   19:05  Thu: Brain Teaser answer is out           → students who answered
@@ -54,16 +54,16 @@ async function streakJob() {
   console.log(`[push] streak: ${JSON.stringify(r)}`);
 }
 
+// Free 7-day trial: a push 2 days before the end and 1 day before (India calendar days).
 async function trialEndingJob() {
-  const now = Date.now();
-  const subs = await prisma.subscription.findMany({
-    where: { plan: "TRIAL_30D", status: "active", endDate: { gt: new Date(now + 2 * DAY_MS), lte: new Date(now + 3 * DAY_MS) } },
-    select: { userId: true },
-  });
+  const { endingTrials } = require("./trialReminders");
+  const subs = await endingTrials();
   if (!subs.length) return;
-  const users = new Set(subs.map((s) => s.userId));
-  const rows = (await push.allSubscriptions()).filter((r) => users.has(r.user_id));
-  const r = await push.sendTo(rows, { title: "3 days left in your free trial", body: "Take a full mock test this week and see how ready you are.", url: "/mock", tag: "trial" });
+  const left = new Map(subs.map((s) => [s.userId, s.left]));
+  const rows = (await push.allSubscriptions()).filter((r) => left.has(r.user_id));
+  const r = await push.sendTo(rows, (row) => left.get(row.user_id) === 1
+    ? { title: "Your free trial ends tomorrow", body: "Take one more full mock today, then pick a plan to keep everything open.", url: "/pricing", tag: "trial" }
+    : { title: "2 days left in your free trial", body: "Take a full mock test now and see how ready you are.", url: "/mock", tag: "trial" });
   console.log(`[push] trial ending: ${JSON.stringify(r)}`);
 }
 

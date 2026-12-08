@@ -123,12 +123,12 @@ const STEPS = [
   {
     step: 1,
     gapDays: 0,
-    subject: (l) => `Free 14-day NEET test pilot for ${l.institute || "your students"}`,
+    subject: (l) => `Free 4-day NEET test pilot for ${l.institute || "your students"}`,
     body: (l) => `${hi(l)}
 
 I'm Akbar from YNeet (yneet.in), an online NEET practice platform.
 
-I'd like to offer ${students(l)}${at(l)} a free 14-day pilot for 5 students. No payment, no card.
+I'd like to offer ${students(l)}${at(l)} a free 4-day pilot for 5 students. No payment, no card.
 
 What they get:
 - Full 720-mark NEET mock tests, plus chapter tests in Physics, Chemistry, Botany and Zoology
@@ -168,7 +168,7 @@ Parents also get a weekly progress report by email, so you get fewer "how is my 
 
 You can swap students any time, so the 5 pilot seats can go to whoever needs them most.
 
-Try it free for 14 days:
+Try it free for 4 days:
 ${link("/institutes", 2)}
 
 — Akbar, YNeet`,
@@ -191,7 +191,7 @@ Yearly packs (about 8 months' price, by bank transfer, UPI or cheque):
 - 50 students: ₹69,999 a year
 - 100 students: ₹1,19,999 a year (₹1,200 a student)
 
-The 14-day pilot is still free, and any pilot days left over are kept when you choose a plan:
+The 4-day pilot is still free, and any pilot days left over are kept when you choose a plan:
 ${link("/institutes#pricing", 3)}
 
 Also free, with no sign-up: a daily NEET PYQ box, question-of-the-day and chapter-weightage widgets for your institute's website.
@@ -207,7 +207,7 @@ ${link("/neet-question-widget", 3)}
 
 Akbar here, from YNeet.
 
-If you'd like to try YNeet${at(l)} but haven't had time, send me 5 student names and phone numbers (reply here or on WhatsApp) and I'll set up your free 14-day pilot myself:
+If you'd like to try YNeet${at(l)} but haven't had time, send me 5 student names and phone numbers (reply here or on WhatsApp) and I'll set up your free 4-day pilot myself:
 ${WA}?text=${encodeURIComponent("Hi Akbar, please set up the YNeet pilot for our institute.")}
 
 If it's not for you, no problem at all. This is my last email about it.
