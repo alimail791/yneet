@@ -284,9 +284,59 @@ async function sharingFlags(partnerId) {
   return rows.map((r) => ({ ...byId.get(r.userId), devices: r._count._all })).filter((r) => r.id);
 }
 
+// Students of one partner who signed in from the same device as another of
+// that partner's students — usually one person making a second account for
+// another free trial. Grouped by device; newest account first in each group.
+async function duplicateAccounts(partnerId) {
+  const shared = await prisma.partnerDevice.groupBy({
+    by: ["deviceId"], where: partnerId ? { user: { partnerId } } : { user: { partnerId: { not: null } } },
+    _count: { _all: true }, having: { deviceId: { _count: { gt: 1 } } },
+  });
+  if (!shared.length) return [];
+  const rows = await prisma.partnerDevice.findMany({
+    where: { deviceId: { in: shared.map((s) => s.deviceId).slice(0, 200) }, user: partnerId ? { partnerId } : { partnerId: { not: null } } },
+    select: { deviceId: true, user: { select: { id: true, name: true, phone: true, partnerId: true, createdAt: true, blockedAt: true, subscription: { select: { plan: true } } } } },
+  });
+  // Merge devices that share an account into one group (A+B on one phone, B+C on another → A, B, C).
+  const parent = new Map();
+  const find = (x) => { while (parent.get(x) !== x) x = parent.get(x); return x; };
+  const users = new Map();
+  const byDevice = new Map();
+  for (const r of rows) {
+    users.set(r.user.id, r.user);
+    if (!parent.has(r.user.id)) parent.set(r.user.id, r.user.id);
+    if (!byDevice.has(r.deviceId)) byDevice.set(r.deviceId, []);
+    byDevice.get(r.deviceId).push(r.user.id);
+  }
+  for (const ids of byDevice.values()) {
+    // Different partners never share a group.
+    for (const id of ids.slice(1)) if (users.get(id).partnerId === users.get(ids[0]).partnerId) parent.set(find(id), find(ids[0]));
+  }
+  const groups = new Map();
+  for (const id of users.keys()) {
+    const root = find(id);
+    if (!groups.has(root)) groups.set(root, []);
+    groups.get(root).push(users.get(id));
+  }
+  return [...groups.values()].filter((g) => g.length > 1).map((g) => g
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .map((u) => ({ id: u.id, name: u.name, phone: u.phone, partnerId: u.partnerId, joinedAt: u.createdAt, blocked: !!u.blockedAt, plan: u.subscription?.plan || "NONE" })));
+}
+
+// True when this device was already used by another of the partner's students
+// who got a free trial or a plan — the new account gets no second free trial.
+async function deviceHadTrial(partnerId, deviceId, exceptUserId) {
+  if (!deviceId) return false;
+  const hit = await prisma.partnerDevice.findFirst({
+    where: { deviceId, user: { partnerId, ...(exceptUserId ? { id: { not: exceptUserId } } : {}), subscription: { is: { plan: { not: "NONE" } } } } },
+    select: { id: true },
+  });
+  return !!hit;
+}
+
 module.exports = {
   prisma, cfg, RESERVED, rzp, clean, phone10, hexColor, slugify, uniqueSlug, normaliseDomain, portalUrl,
   resolveHost, partnerForRequest, requirePortalPartner, forget, brandView,
   studentSplit, creditSplit, balances, extendLogin, applyPaidOrder, verifySignature, useCredits,
-  generatePartnerPayouts, sharingFlags, isActive, DAY,
+  generatePartnerPayouts, sharingFlags, duplicateAccounts, deviceHadTrial, isActive, DAY,
 };

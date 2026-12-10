@@ -18,8 +18,9 @@ const newSession = async (userId) => {
   return jwt.sign({ id: userId, sid }, process.env.JWT_SECRET, { expiresIn: "30d" });
 };
 
+const deviceIdOf = (req) => P.clean(req.body?.deviceId, 64) || crypto.createHash("sha256").update(`${req.ip}|${req.get("user-agent") || ""}`).digest("hex").slice(0, 32);
 const recordDevice = async (req, userId) => {
-  const deviceId = P.clean(req.body?.deviceId, 64) || crypto.createHash("sha256").update(`${req.ip}|${req.get("user-agent") || ""}`).digest("hex").slice(0, 32);
+  const deviceId = deviceIdOf(req);
   await prisma.partnerDevice.upsert({
     where: { userId_deviceId: { userId, deviceId } },
     update: { lastSeen: new Date(), ip: req.ip, userAgent: P.clean(req.get("user-agent"), 300) },
@@ -50,7 +51,9 @@ exports.register = async (req, res) => {
 
     const id = `pt_${crypto.randomBytes(10).toString("hex")}`;
     const now = new Date();
-    const trial = partner.trialDays > 0
+    // One free trial per device: a second account made on the same phone starts without one.
+    const repeat = P.clean(req.body?.deviceId, 64) && await P.deviceHadTrial(partner.id, P.clean(req.body.deviceId, 64)).catch(() => false);
+    const trial = partner.trialDays > 0 && !repeat
       ? { plan: "PARTNER_TRIAL", status: "active", amount: 0, startDate: now, endDate: new Date(now.getTime() + partner.trialDays * P.DAY) }
       : { plan: "NONE", status: "inactive" };
     await prisma.user.create({
@@ -82,7 +85,7 @@ exports.login = async (req, res) => {
     const ok = user?.passwordHash && await bcrypt.compare(String(req.body.password || ""), user.passwordHash);
     if (!ok) return res.status(401).json({ success: false, message: "Wrong mobile number or password." });
     if (user.blockedAt) return res.status(403).json({ success: false, message: "Your login has been switched off. Please contact support." });
-    await startTrialIfNew(req.partner, user.id);
+    await startTrialIfNew(req.partner, user.id, P.clean(req.body?.deviceId, 64));
     await recordDevice(req, user.id);
     res.json({ success: true, token: await newSession(user.id) });
   } catch (err) {
@@ -93,8 +96,9 @@ exports.login = async (req, res) => {
 
 // The partner's free trial starts at a student's first login, once: only for a
 // student who has never had a plan (e.g. added by the partner from the dashboard).
-async function startTrialIfNew(partner, userId) {
+async function startTrialIfNew(partner, userId, deviceId) {
   if (!(partner.trialDays > 0)) return;
+  if (await P.deviceHadTrial(partner.id, deviceId, userId).catch(() => false)) return;
   const now = new Date();
   await prisma.subscription.updateMany({
     where: { userId, plan: "NONE" },

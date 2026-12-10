@@ -15,6 +15,34 @@ const Tile = ({ label, value, sub }) => (
     {sub && <div style={{ fontSize: 12, color: "var(--text3)" }}>{sub}</div>}
   </div>
 );
+const DAY_MS = 86400000;
+// What a student's plan looks like to the partner, in plain words.
+function statusOf(s) {
+  if (s.blocked) return { label: "Switched off by you", chip: "chip-red", key: "off" };
+  if (s.active) return s.plan === "PARTNER_TRIAL"
+    ? { label: `Free trial till ${fmt(s.endDate)}`, chip: "chip-blue", key: "trial" }
+    : { label: `Paid till ${fmt(s.endDate)}`, chip: "chip-green", key: "paid" };
+  if (!s.plan || s.plan === "NONE") return { label: "Never logged in", chip: "chip-amber", key: "new" };
+  if (s.plan === "PARTNER_TRIAL") return { label: `Trial ended ${fmt(s.endDate)}`, chip: "chip-amber", key: "trialEnded" };
+  return { label: `Plan ended ${fmt(s.endDate)}`, chip: "chip-amber", key: "planEnded" };
+}
+// Why this student needs a nudge now (null = no nudge needed), and the WhatsApp text in the partner's brand.
+function nudgeFor(s, p) {
+  if (s.blocked) return null;
+  const first = (s.name || "").split(" ")[0];
+  const link = p.portalUrl;
+  const st = statusOf(s);
+  const left = s.endDate ? new Date(s.endDate) - Date.now() : 0;
+  const dayDiff = s.endDate ? Math.round((new Date(s.endDate).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / DAY_MS) : 0;
+  const when = dayDiff <= 0 ? "today" : dayDiff === 1 ? "tomorrow" : `on ${fmt(s.endDate)}`;
+  const price = `₹${p.studentPrice}/month`;
+  if (st.key === "new") return { why: "Never logged in", text: `Hi ${first}, your ${p.brandName} NEET test series login is ready 🎯\n\nLog in with your mobile number${p.trialDays > 0 ? ` and your ${p.trialDays}-day free trial starts right away` : ""}:\n${link}\n\nForgot your password? Just reply here.` };
+  if (st.key === "trial" && left < 2 * DAY_MS) return { why: `Trial ends ${when}`, text: `Hi ${first}, your free ${p.brandName} trial ends ${when} ⏳${s.tests === 0 ? "\n\nYou haven't taken a test yet — try one full mock now and see your All-India style rank." : `\n\nYou've taken ${s.tests} test${s.tests > 1 ? "s" : ""} so far — keep the streak going!`}\n\nContinue for just ${price}:\n${link}` };
+  if (st.key === "trial" && s.tests === 0) return { why: "On trial, no test yet", text: `Hi ${first}, your free ${p.brandName} NEET tests are waiting 🎯 Your trial ends ${when}.\n\nStart with a 15-minute chapter test today:\n${link}` };
+  if ((st.key === "trialEnded" || st.key === "planEnded") && -left < 14 * DAY_MS) return { why: st.label, text: `Hi ${first}, your ${p.brandName} ${st.key === "trialEnded" ? "free trial" : "plan"} has ended. NEET is close — keep practising with full mocks, chapter tests and PYQs for just ${price}:\n${link}` };
+  return null;
+}
+
 function downloadCsv(name, rows) {
   const blob = new Blob([Papa.unparse(rows)], { type: "text/csv" });
   const a = document.createElement("a");
@@ -95,13 +123,14 @@ function Students({ p }) {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("all");
   const [flags, setFlags] = useState([]);
+  const [dups, setDups] = useState([]);
   const [credits, setCredits] = useState(null);
   const [form, setForm] = useState({ name: "", phone: "", classLevel: "12th", months: 0 });
   const [view, setView] = useState(null); // student results
   const fileRef = useRef();
   const load = () => {
     consoleApi.get("/partner/students", { params: { q, status } }).then((r) => setRows(r.data.students)).catch(() => {});
-    consoleApi.get("/partner/flags").then((r) => setFlags(r.data.flags)).catch(() => {});
+    consoleApi.get("/partner/flags").then((r) => { setFlags(r.data.flags); setDups(r.data.duplicates || []); }).catch(() => {});
     consoleApi.get("/partner/summary").then((r) => setCredits(r.data.summary.credits)).catch(() => {});
   };
   useEffect(() => { load(); }, [status]);
@@ -186,6 +215,31 @@ function Students({ p }) {
           <b>Possible shared logins</b> (used on 4+ devices this week): {flags.map((f) => `${f.name} (${f.devices})`).join(", ")}. Reset their password or switch the login off.
         </div>
       )}
+      {dups.length > 0 && (
+        <div className="card mb-4" style={{ borderLeft: "4px solid var(--amber)" }}>
+          <b>Possible duplicate accounts</b> — same phone or browser used for more than one account, often to get another free trial:
+          <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 14 }}>
+            {dups.map((g) => <li key={g[0].id}>{g.map((u) => `${u.name} (${u.phone}, joined ${fmt(u.joinedAt)})`).join(" ↔ ")}</li>)}
+          </ul>
+          <div style={{ fontSize: 12, color: "var(--text3)", marginTop: 6 }}>New accounts on a device that already had a free trial now start without one. Switch off the extra account if it's the same student.</div>
+        </div>
+      )}
+      {rows && (() => {
+        const todo = rows.map((s) => ({ s, n: nudgeFor(s, p) })).filter((x) => x.n);
+        if (!todo.length) return null;
+        return (
+          <div className="card mb-4" style={{ borderLeft: "4px solid var(--blue-mid)" }}>
+            <b>Follow up today ({todo.length})</b>
+            <div style={{ fontSize: 13, color: "var(--text2)", marginBottom: 8 }}>Students who haven't started, haven't taken a test, or whose trial is ending. Tap to send a ready message from your WhatsApp.</div>
+            {todo.slice(0, 30).map(({ s, n }) => (
+              <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 0", borderTop: "1px solid var(--gray3)" }}>
+                <div style={{ flex: 1, minWidth: 0 }}><b>{s.name}</b><div style={{ fontSize: 12, color: "var(--text2)" }}>{n.why}</div></div>
+                <a className="btn btn-sm" style={{ background: "#25D366", color: "#fff", whiteSpace: "nowrap" }} href={wa(s.phone, n.text)} target="_blank" rel="noreferrer">WhatsApp</a>
+              </div>
+            ))}
+          </div>
+        );
+      })()}
       <form onSubmit={add} className="card mb-4" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
         <div style={{ flex: "2 1 160px" }}><label className="form-label">Student name</label><input className="form-input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
         <div style={{ flex: "1 1 130px" }}><label className="form-label">Mobile</label><input className="form-input" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} inputMode="numeric" required /></div>
@@ -198,30 +252,41 @@ function Students({ p }) {
       </form>
       <div style={{ display: "flex", gap: 8, marginBottom: 10, flexWrap: "wrap" }}>
         <input className="form-input" style={{ flex: 1, minWidth: 160 }} placeholder="Search name or mobile" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && load()} />
-        <select className="form-input" style={{ width: 140 }} value={status} onChange={(e) => setStatus(e.target.value)}>{[["all", "All"], ["active", "Active"], ["expired", "Not active"], ["blocked", "Switched off"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        <select className="form-input" style={{ width: 140 }} value={status} onChange={(e) => setStatus(e.target.value)}>{[["all", "All"], ["active", "Active"], ["expired", "Trial / plan ended"], ["blocked", "Switched off"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         <button className="btn btn-outline" onClick={load}>Search</button>
         {rows?.length > 0 && <button className="btn btn-outline" onClick={() => downloadCsv("students.csv", rows.map((r) => ({ name: r.name, phone: r.phone, class: r.class, active: r.active ? "yes" : "no", activeTill: r.endDate ? fmt(r.endDate) : "", tests: r.tests, avgAccuracy: r.avgAccuracy ?? "", joined: fmt(r.joinedAt) })))}>Export</button>}
       </div>
       {!rows ? <div className="spinner" /> : rows.length === 0 ? <p style={{ color: "var(--text2)" }}>No students yet. Share your portal link, or add students above.</p> : (
-        <div className="card" style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", fontSize: 13 }}>
-            <thead><tr style={{ textAlign: "left", color: "var(--text2)" }}><th>Student</th><th>Plan</th><th>Tests</th><th>Last active</th><th></th></tr></thead>
-            <tbody>{rows.map((s) => (
-              <tr key={s.id} style={{ borderTop: "1px solid var(--gray3)" }}>
-                <td style={{ padding: 6 }}><b>{s.name}</b> · {s.class}<br /><a href={wa(s.phone, "")} target="_blank" rel="noreferrer">{s.phone}</a>{s.devices7d > 3 && <span className="chip chip-red" style={{ marginLeft: 6 }}>{s.devices7d} devices</span>}</td>
-                <td>{s.blocked ? <span className="chip chip-red">switched off</span> : s.active ? <span className={`chip ${s.plan === "PARTNER_TRIAL" ? "chip-blue" : "chip-green"}`}>{s.plan === "PARTNER_TRIAL" ? "free trial" : "paid"} till {fmt(s.endDate)}</span> : <span className="chip chip-amber">not active</span>}</td>
-                <td>{s.tests}{s.avgAccuracy != null && <> · {s.avgAccuracy}%</>}</td>
-                <td>{fmt(s.lastActive)}</td>
-                <td style={{ whiteSpace: "nowrap" }}>
-                  <button className="btn btn-outline btn-sm" onClick={() => act(s, "results")}>Results</button>{" "}
-                  <button className="btn btn-outline btn-sm" onClick={() => act(s, "activate")}>Activate</button>{" "}
-                  {p.trialDays > 0 && s.plan === "NONE" && <><button className="btn btn-outline btn-sm" onClick={() => act(s, "trial")}>Free trial</button>{" "}</>}
-                  <button className="btn btn-outline btn-sm" onClick={() => act(s, "reset")}>Reset password</button>{" "}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))", gap: 10 }}>
+          {rows.map((s) => {
+            const st = statusOf(s);
+            const n = nudgeFor(s, p);
+            return (
+              <div key={s.id} className="card" style={{ padding: 12, minWidth: 0 }}>
+                <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 800 }}>{s.name} <span style={{ fontWeight: 400, color: "var(--text2)", fontSize: 13 }}>· {s.class}</span></div>
+                    <a href={wa(s.phone, "")} target="_blank" rel="noreferrer" style={{ fontSize: 13 }}>{s.phone}</a>
+                    {s.devices7d > 3 && <span className="chip chip-red" style={{ marginLeft: 6 }}>{s.devices7d} devices</span>}
+                  </div>
+                  <span className={`chip ${st.chip}`} style={{ whiteSpace: "nowrap" }}>{st.label}</span>
+                </div>
+                <div style={{ display: "flex", gap: 14, fontSize: 13, color: "var(--text2)", margin: "8px 0" }}>
+                  <span>Tests: <b style={{ color: "var(--text)" }}>{s.tests}</b>{s.avgAccuracy != null && <> · {s.avgAccuracy}%</>}</span>
+                  <span>Joined {fmt(s.joinedAt)}</span>
+                  <span>Last active {fmt(s.lastActive)}</span>
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  {n && <a className="btn btn-sm" style={{ background: "#25D366", color: "#fff" }} href={wa(s.phone, n.text)} target="_blank" rel="noreferrer">Remind</a>}
+                  <button className="btn btn-outline btn-sm" onClick={() => act(s, "results")}>Results</button>
+                  <button className="btn btn-outline btn-sm" onClick={() => act(s, "activate")}>Activate</button>
+                  {p.trialDays > 0 && s.plan === "NONE" && <button className="btn btn-outline btn-sm" onClick={() => act(s, "trial")}>Free trial</button>}
+                  <button className="btn btn-outline btn-sm" onClick={() => act(s, "reset")}>Reset password</button>
                   <button className="btn btn-outline btn-sm" onClick={() => act(s, "block")}>{s.blocked ? "Switch on" : "Switch off"}</button>
-                </td>
-              </tr>
-            ))}</tbody>
-          </table>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

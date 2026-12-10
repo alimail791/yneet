@@ -48,11 +48,12 @@ async function dailyReport() {
 
 async function weeklyReport() {
   const weekAgo = startOfIst(7);
-  const [pending, top, lapsed, flags] = await Promise.all([
+  const [pending, top, lapsed, flags, dups] = await Promise.all([
     prisma.partnerPayout.findMany({ where: { status: "pending" }, include: { partner: { select: { brandName: true, upiId: true } } } }),
     prisma.partnerLedger.groupBy({ by: ["partnerId"], where: { type: "platform_fee", createdAt: { gte: weekAgo } }, _sum: { amount: true }, orderBy: { _sum: { amount: "desc" } }, take: 5 }),
     prisma.subscription.count({ where: { plan: "PARTNER", endDate: { gte: weekAgo, lt: new Date() } } }),
     P.sharingFlags(null),
+    P.duplicateAccounts(null).catch(() => []),
   ]);
   const names = top.length ? await prisma.partner.findMany({ where: { id: { in: top.map((t) => t.partnerId) } }, select: { id: true, brandName: true } }) : [];
   const n = new Map(names.map((x) => [x.id, x.brandName]));
@@ -63,6 +64,7 @@ async function weeklyReport() {
     ...top.map((t, i) => `${i + 1}. ${n.get(t.partnerId) || "?"}: ${inr(t._sum.amount)}`),
     `Logins that lapsed this week: ${lapsed}`,
     `Logins flagged for sharing: ${flags.length}`,
+    `Possible duplicate accounts (same device): ${dups.length}`,
   ];
   await ownerAlert("Partner portals — weekly", lines.join("\n"));
 }

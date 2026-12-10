@@ -464,7 +464,10 @@ exports.payouts = async (req, res) => {
 };
 
 // GET /api/v1/partner/flags — logins used on more than 3 devices this week
-exports.flags = async (req, res) => res.json({ success: true, flags: await P.sharingFlags(req.partner.id) });
+exports.flags = async (req, res) => {
+  const [flags, duplicates] = await Promise.all([P.sharingFlags(req.partner.id), P.duplicateAccounts(req.partner.id).catch(() => [])]);
+  res.json({ success: true, flags, duplicates: duplicates.map((g) => g.map(({ partnerId, ...u }) => u)) });
+};
 
 // POST /api/v1/partner/credits/checkout { logins }
 exports.creditsCheckout = async (req, res) => {

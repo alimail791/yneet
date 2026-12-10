@@ -156,7 +156,10 @@ exports.refund = async (req, res) => {
 };
 
 // GET /api/v1/admin/partners/flags
-exports.flags = async (req, res) => res.json({ success: true, flags: await P.sharingFlags(null) });
+exports.flags = async (req, res) => {
+  const [flags, duplicates] = await Promise.all([P.sharingFlags(null), P.duplicateAccounts(null).catch(() => [])]);
+  res.json({ success: true, flags, duplicates });
+};
 
 // POST /api/v1/admin/partners/:id/impersonate — a 2-hour partner-console token, for support
 exports.impersonate = async (req, res) => {
