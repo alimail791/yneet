@@ -402,6 +402,16 @@ exports.resetStudentPassword = async (req, res) => {
   res.json({ success: true, password });
 };
 
+// POST /api/v1/partner/students/:id/reset-device — lets the student log in on a new phone (logs out the old one)
+exports.resetStudentDevice = async (req, res) => {
+  const u = await ownStudent(req, res); if (!u) return;
+  await prisma.$transaction([
+    prisma.partnerDevice.deleteMany({ where: { userId: u.id } }),
+    prisma.user.update({ where: { id: u.id }, data: { sessionId: crypto.randomBytes(12).toString("hex") } }),
+  ]);
+  res.json({ success: true });
+};
+
 // GET /api/v1/partner/students/:id/results
 exports.studentResults = async (req, res) => {
   const u = await ownStudent(req, res); if (!u) return;

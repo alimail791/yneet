@@ -25,6 +25,7 @@ router.post("/students/:id/activate", c.activate);
 router.post("/students/:id/trial", c.giveTrial);
 router.post("/students/:id/block", c.block);
 router.post("/students/:id/reset-password", c.resetStudentPassword);
+router.post("/students/:id/reset-device", c.resetStudentDevice);
 router.get("/students/:id/results", c.studentResults);
 router.get("/results", c.results);
 router.get("/earnings", c.earnings);
