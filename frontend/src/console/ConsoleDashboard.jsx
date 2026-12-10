@@ -172,6 +172,10 @@ function Students({ p }) {
         if (!window.confirm(`Reset ${s.name}'s password? They will be logged out everywhere.`)) return;
         const { data } = await consoleApi.post(`/partner/students/${s.id}/reset-password`);
         if (window.confirm(`New password: ${data.password}\n\nSend it on WhatsApp?`)) sendLogin(s, data.password);
+      } else if (what === "device") {
+        if (!window.confirm(`Reset ${s.name}'s phone? Do this only if they changed phone. Their old phone is logged out and the next phone they log in on becomes their only phone.`)) return;
+        await consoleApi.post(`/partner/students/${s.id}/reset-device`);
+        alert("Done. They can now log in on their new phone.");
       } else if (what === "block") {
         if (!window.confirm(s.blocked ? `Switch ${s.name}'s login back on?` : `Switch off ${s.name}'s login?`)) return;
         await consoleApi.post(`/partner/students/${s.id}/block`, { blocked: !s.blocked });
@@ -212,7 +216,7 @@ function Students({ p }) {
       )}
       {flags.length > 0 && (
         <div className="card mb-4" style={{ borderLeft: "4px solid var(--red)" }}>
-          <b>Possible shared logins</b> (used on 4+ devices this week): {flags.map((f) => `${f.name} (${f.devices})`).join(", ")}. Reset their password or switch the login off.
+          <b>Used on several devices before the one-phone rule</b> (this week): {flags.map((f) => `${f.name} (${f.devices})`).join(", ")}. They now stay on their latest phone only. Reset their password if the login was shared.
         </div>
       )}
       {dups.length > 0 && (
@@ -282,6 +286,7 @@ function Students({ p }) {
                   <button className="btn btn-outline btn-sm" onClick={() => act(s, "activate")}>Activate</button>
                   {p.trialDays > 0 && s.plan === "NONE" && <button className="btn btn-outline btn-sm" onClick={() => act(s, "trial")}>Free trial</button>}
                   <button className="btn btn-outline btn-sm" onClick={() => act(s, "reset")}>Reset password</button>
+                  <button className="btn btn-outline btn-sm" onClick={() => act(s, "device")}>Reset phone</button>
                   <button className="btn btn-outline btn-sm" onClick={() => act(s, "block")}>{s.blocked ? "Switch on" : "Switch off"}</button>
                 </div>
               </div>

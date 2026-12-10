@@ -289,7 +289,7 @@ async function sharingFlags(partnerId) {
 // another free trial. Grouped by device; newest account first in each group.
 async function duplicateAccounts(partnerId) {
   const shared = await prisma.partnerDevice.groupBy({
-    by: ["deviceId"], where: partnerId ? { user: { partnerId } } : { user: { partnerId: { not: null } } },
+    by: ["deviceId"], where: { deviceId: { not: { startsWith: "ua:" } }, ...(partnerId ? { user: { partnerId } } : { user: { partnerId: { not: null } } }) },
     _count: { _all: true }, having: { deviceId: { _count: { gt: 1 } } },
   });
   if (!shared.length) return [];

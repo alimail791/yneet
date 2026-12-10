@@ -18,7 +18,10 @@ const newSession = async (userId) => {
   return jwt.sign({ id: userId, sid }, process.env.JWT_SECRET, { expiresIn: "30d" });
 };
 
-const deviceIdOf = (req) => P.clean(req.body?.deviceId, 64) || crypto.createHash("sha256").update(`${req.ip}|${req.get("user-agent") || ""}`).digest("hex").slice(0, 32);
+// The browser's own id (kept in localStorage). Without one, fall back to the
+// browser fingerprint (not the IP, which changes on mobile data) — prefixed so
+// it is never mistaken for a shared device across different students.
+const deviceIdOf = (req) => P.clean(req.body?.deviceId, 64) || `ua:${crypto.createHash("sha256").update(req.get("user-agent") || "").digest("hex").slice(0, 29)}`;
 const recordDevice = async (req, userId) => {
   const deviceId = deviceIdOf(req);
   await prisma.partnerDevice.upsert({
@@ -85,6 +88,14 @@ exports.login = async (req, res) => {
     const ok = user?.passwordHash && await bcrypt.compare(String(req.body.password || ""), user.passwordHash);
     if (!ok) return res.status(401).json({ success: false, message: "Wrong mobile number or password." });
     if (user.blockedAt) return res.status(403).json({ success: false, message: "Your login has been switched off. Please contact support." });
+    // One phone per account: once a login is used on a device, other devices are refused
+    // until the partner presses "Reset phone" (accounts used on several devices before
+    // this rule stay on the one used most recently).
+    const current = await prisma.partnerDevice.findFirst({ where: { userId: user.id }, orderBy: { lastSeen: "desc" }, select: { deviceId: true } });
+    if (current && current.deviceId !== deviceIdOf(req)) {
+      const who = req.partner.supportWhatsapp ? ` on WhatsApp ${req.partner.supportWhatsapp}` : "";
+      return res.status(403).json({ success: false, code: "OTHER_DEVICE", message: `This account is already in use on another phone. Only one phone is allowed per account. If you changed your phone, ask ${req.partner.brandName}${who} to reset your phone.` });
+    }
     await startTrialIfNew(req.partner, user.id, P.clean(req.body?.deviceId, 64));
     await recordDevice(req, user.id);
     res.json({ success: true, token: await newSession(user.id) });
