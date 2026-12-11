@@ -6,6 +6,7 @@ import { Outlet, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import InstallPrompt from "../InstallPrompt";
 import { isJunior, isJuniorFree, PUZZLES_URL } from "../../utils/plan";
+const REKNOW_URL = import.meta.env.VITE_REKNOW_URL || "https://reknow.yneet.in";
 import { isPortal, brand } from "../../utils/brand";
 
 // Pages a white-label portal shows (tests and study tools — nothing that links
@@ -92,6 +93,7 @@ export default function Layout() {
     { to: "/leaderboard", label: "Leaderboard" }, 
     { to: "/sprint",   label: "60-Second Sprint" },
     { to: "/maps",     label: "Concept Maps" },
+    { href: REKNOW_URL, label: "ReKnow" },
     { to: "/teaser",   label: "Brain Teaser" },
     { to: "/ask",      label: "Ask a Doubt" },
     { to: "/biology",  label: "Biology" },
@@ -108,6 +110,7 @@ export default function Layout() {
     { to: "/quiz",   label: "Daily Quiz" },
     { to: "/mock",   label: "Tests" },
     { href: PUZZLES_URL, label: "Daily Puzzles" },
+    { href: REKNOW_URL, label: "ReKnow" },
     { to: "/sprint", label: "60-Second Sprint" },
     { to: "/teaser", label: "Brain Teaser" },
     { to: "/ask",    label: "Ask a Doubt" },
@@ -161,11 +164,13 @@ export default function Layout() {
   ];
   const moreLinks = portal ? portalMore : junior ? [
     ...freeLink,
+    { href: REKNOW_URL, label: "ReKnow: rediscover concepts", icon: "💡" },
     { to: "/referral", label: "Refer & Earn", icon: "🎁" },
     { to: "/profile", label: "Profile",    icon: "👤" },
     { to: "/help",    label: "Help & FAQ", icon: "❓" },
   ] : [
     ...(isJunior(user) ? [] : [{ to: "/all-india", label: "All-India Mock (Sun)", icon: "🏆" }]),
+    { href: REKNOW_URL, label: "ReKnow: rediscover concepts", icon: "💡" },
     { to: "/pyq",        label: "Previous Year Qs",   icon: "📅" },
     { to: "/biology",   label: "Biology Flashcards", icon: "🧬" },
     { to: "/physics",   label: "Physics Formulas",   icon: "⚛️" },
@@ -304,7 +309,14 @@ export default function Layout() {
                 </div>
               </a>
             )}
-            {moreLinks.map(l => (
+            {moreLinks.map(l => l.href ? (
+              <a key={l.href} href={l.href} target="_blank" rel="noreferrer" onClick={() => setMoreOpen(false)} style={{ textDecoration: "none" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 16px", fontSize: 15, fontWeight: 600, color: "var(--text)" }}>
+                  <span style={{ fontSize: 20 }}>{l.icon}</span>
+                  {l.label} ↗
+                </div>
+              </a>
+            ) : (
               <NavLink
                 key={l.to}
                 to={l.to}
