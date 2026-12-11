@@ -218,4 +218,32 @@ router.post("/razorpay/verify", async (req, res) => {
   }
 });
 
+// POST /api/v1/internal/recent-mistakes { userId, limit? } — the student's most
+// recent wrong answers (one row per question), for ReKnow's Mistake Museum.
+router.post("/recent-mistakes", async (req, res) => {
+  try {
+    const userId = String(req.body?.userId || "");
+    if (!userId) return res.status(400).json({ success: false, message: "userId is required" });
+    const limit = Math.min(Math.max(parseInt(req.body?.limit, 10) || 20, 1), 50);
+    const rows = await prisma.mistake.findMany({
+      where: { userId },
+      orderBy: { lastSeen: "desc" },
+      take: limit * 3,
+      select: {
+        questionId: true, count: true, lastSeen: true,
+        question: { select: { subject: true, chapter: true, topic: true, questionText: true, optionA: true, optionB: true, optionC: true, optionD: true, correctOpt: true, explanation: true } },
+      },
+    });
+    const seen = new Set();
+    const mistakes = [];
+    for (const r of rows) {
+      if (seen.has(r.questionId) || !r.question) continue;
+      seen.add(r.questionId);
+      mistakes.push(r);
+      if (mistakes.length >= limit) break;
+    }
+    res.json({ success: true, mistakes });
+  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
 module.exports = router;
