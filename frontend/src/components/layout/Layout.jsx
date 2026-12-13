@@ -93,6 +93,7 @@ export default function Layout() {
     { to: "/leaderboard", label: "Leaderboard" }, 
     { to: "/sprint",   label: "60-Second Sprint" },
     { to: "/maps",     label: "Concept Maps" },
+    { to: "/zoom",     label: "Zoom Map" },
     { href: REKNOW_URL, label: "ReKnow" },
     { to: "/teaser",   label: "Brain Teaser" },
     { to: "/ask",      label: "Ask a Doubt" },
@@ -170,6 +171,7 @@ export default function Layout() {
     { to: "/help",    label: "Help & FAQ", icon: "❓" },
   ] : [
     ...(isJunior(user) ? [] : [{ to: "/all-india", label: "All-India Mock (Sun)", icon: "🏆" }]),
+    { to: "/zoom",      label: "Biology Zoom Map",   icon: "🔍" },
     { href: REKNOW_URL, label: "ReKnow: rediscover concepts", icon: "💡" },
     { to: "/pyq",        label: "Previous Year Qs",   icon: "📅" },
     { to: "/biology",   label: "Biology Flashcards", icon: "🧬" },

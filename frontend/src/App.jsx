@@ -3,6 +3,7 @@ import { raiseEntryUrl } from "./utils/appMode";
 import QotdPage from "./pages/QotdPage";
 import SprintPage from "./pages/SprintPage";
 import ConceptMapsPage from "./pages/ConceptMapsPage";
+import ZoomMapPage from "./pages/ZoomMapPage";
 import TeaserPage from "./pages/TeaserPage";
 import AdminWeeklyPage from "./pages/admin/AdminWeeklyPage";
 import AdminDoubtsPage from "./pages/admin/AdminDoubtsPage";
@@ -186,6 +187,8 @@ export default function App() {
       <Route path="/" element={<Guard><RequireSubscription><Layout /></RequireSubscription></Guard>}>
         <Route index                 element={<Home />} />
         <Route path="mock"           element={<MockPage />} />
+        {/* Biology Zoom Map — free to browse; its 5-MCQ practice needs a plan (backend 402). */}
+        <Route path="zoom"           element={<ZoomMapPage />} />
         {/* Free weekly All-India mock — open to every Class 9+ student, plan or not. */}
         <Route path="all-india"      element={<NotJunior><AllIndiaPage /></NotJunior>} />
         <Route path="mock/:attemptId/start"    element={<MockTestPage />} />
