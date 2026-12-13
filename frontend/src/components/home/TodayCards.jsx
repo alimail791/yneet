@@ -63,6 +63,16 @@ export default function TodayCards() {
           <span style={{ fontWeight: 800, fontSize: 14, color: "#065f46" }}>Read →</span>
         </Link>
       )}
+      {unseen === 0 && (
+        <Link to="/ask" className="card" style={{ display: "flex", alignItems: "center", gap: 14, textDecoration: "none", color: "inherit" }}>
+          <span style={{ fontSize: 26 }} aria-hidden="true">📷</span>
+          <div style={{ flex: 1 }}>
+            <p style={{ fontWeight: 800, fontSize: 15 }}>Stuck on a question?</p>
+            <p style={{ fontSize: 13, color: "var(--text2)" }}>Snap a photo and get a step-by-step answer in seconds.</p>
+          </div>
+          <span style={{ fontWeight: 800, fontSize: 14, color: "#3b2fc9" }}>Ask →</span>
+        </Link>
+      )}
       {sprint && (
         <Link to="/sprint" className="card" style={{ display: "flex", alignItems: "center", gap: 14, textDecoration: "none", color: "#fff", background: "#3b2fc9", borderColor: "#3b2fc9" }}>
           <div style={{ width: 52, height: 52, borderRadius: 26, background: "#f5a623", color: "#1e1b4b", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 15, flexShrink: 0 }}>

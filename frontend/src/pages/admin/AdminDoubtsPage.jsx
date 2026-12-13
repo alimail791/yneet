@@ -61,6 +61,7 @@ function DoubtCard({ d, today, reload }) {
     <div className="card" style={{ display: "grid", gap: 10 }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", fontSize: 13, color: "var(--text2)" }}>
         <span><strong style={{ color: "var(--text)" }}>{d.name || "Student"}</strong> · {d.cls || "class ?"} · {d.subject} · {ago(d.created_at)}{d.phone ? ` · ${d.phone}` : ""}</span>
+        {d.wants_teacher && d.status === "pending" && <span style={{ fontWeight: 700, color: "var(--red)" }}>Student asked for a teacher</span>}
         {d.featured_on && <span style={{ fontWeight: 700, color: "#92400e" }}>Featured {fmtDay(d.featured_on)}{d.featured_on <= today ? " (live)" : ""}</span>}
       </div>
       <p style={{ fontSize: 16, fontWeight: 700, whiteSpace: "pre-line" }}>{d.question}</p>
@@ -69,6 +70,7 @@ function DoubtCard({ d, today, reload }) {
         : <button className="btn btn-outline btn-sm" style={{ justifySelf: "start" }} onClick={() => api.get(`/ask/${d.id}/image`).then((r) => setImg(r.data.image)).catch(err)}>Show photo</button>)}
 
       {d.status === "pending" && !d.ai_draft && <p style={{ fontSize: 13, color: "var(--text3)" }}>AI is writing a draft…</p>}
+      {d.status === "pending" && d.ai_draft && !notDoubt && <p style={{ fontSize: 12, color: "var(--text3)" }}>The student already sees this AI answer. Edit and send to replace it with a checked answer.</p>}
       {notDoubt && <p style={{ fontSize: 13, color: "var(--red)", fontWeight: 600 }}>AI thinks this isn't a study doubt.</p>}
       {(d.status !== "pending" || d.ai_draft) && d.status !== "rejected" && (
         <label style={{ display: "grid", gap: 4, fontSize: 13, fontWeight: 700 }}>

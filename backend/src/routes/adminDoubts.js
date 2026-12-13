@@ -13,9 +13,9 @@ router.get("/", async (req, res) => {
     const rows = status === "featured"
       ? await p.$queryRaw`SELECT d.id, d.user_id, d.cls, d.subject, d.question, (d.image IS NOT NULL) AS has_image, d.ai_draft, d.answer, d.status, d.note, d.featured_on, d.created_at, d.answered_at, u.name, u.phone
           FROM doubts.items d LEFT JOIN users u ON u.id = d.user_id WHERE d.featured_on IS NOT NULL ORDER BY d.featured_on DESC LIMIT 100`
-      : await p.$queryRaw`SELECT d.id, d.user_id, d.cls, d.subject, d.question, (d.image IS NOT NULL) AS has_image, d.ai_draft, d.answer, d.status, d.note, d.featured_on, d.created_at, d.answered_at, u.name, u.phone
+      : await p.$queryRaw`SELECT d.id, d.user_id, d.cls, d.subject, d.question, (d.image IS NOT NULL) AS has_image, d.ai_draft, d.answer, d.status, d.note, d.wants_teacher, d.featured_on, d.created_at, d.answered_at, u.name, u.phone
           FROM doubts.items d LEFT JOIN users u ON u.id = d.user_id WHERE d.status = ${status}
-          ORDER BY CASE WHEN ${status} = 'pending' THEN d.created_at END ASC, d.created_at DESC LIMIT 100`;
+          ORDER BY d.wants_teacher DESC, CASE WHEN ${status} = 'pending' THEN d.created_at END ASC, d.created_at DESC LIMIT 100`;
     const counts = await p.$queryRaw`SELECT status, COUNT(*)::int AS n FROM doubts.items GROUP BY status`;
     res.json({ success: true, doubts: rows, counts: Object.fromEntries(counts.map((c) => [c.status, c.n])), today: D.istDay() });
   } catch (err) { fail(res, err, 500); }
