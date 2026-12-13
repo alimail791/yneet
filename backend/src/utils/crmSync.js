@@ -14,7 +14,7 @@ const prisma = new PrismaClient();
 const EVERY_MS = 10 * 60 * 1000;
 const FIRST_RUN_DELAY_MS = 60 * 1000;
 const CHUNK = 300;
-const CURSOR = "yneet-users";
+const CURSOR = "yneet-users-v2"; // v2: resend everyone once so students without a number are counted too
 const TRIAL_PLANS = new Set(["TRIAL_30D", "TRIAL_5D", "PARTNER_TRIAL", "REFERRAL_FREE"]);
 
 function crmConfig() {
@@ -92,8 +92,8 @@ async function runCrmSync() {
 
       const records = [];
       for (const u of users) {
-        const phone = u.phone || u.profile?.phone;
-        if (!phone) { noPhone++; continue; }
+        const phone = u.phone || u.profile?.phone || null;
+        if (!phone) noPhone++; // still sent: the CRM keeps them by email / account id
         const sub = u.subscription;
         records.push({
           phone,
@@ -111,7 +111,7 @@ async function runCrmSync() {
           external_id: u.id,
           // Students give their WhatsApp number at sign-up (OTP) and already get
           // YNeet WhatsApp reminders; opt-outs are tracked on the CRM side.
-          consent_whatsapp: true,
+          consent_whatsapp: !!phone,
         });
       }
       if (records.length) {
@@ -124,7 +124,7 @@ async function runCrmSync() {
 
     await crm(cfg, `/cursor/${CURSOR}`, "PUT", { value: runStart.toISOString() });
     if (ids.length) {
-      console.log(`CRM sync: ${ids.length} changed, ${sent} sent (${joined} new, ${changed} status changes), ${noPhone} without phone.`);
+      console.log(`CRM sync: ${ids.length} changed, ${sent} sent (${joined} new, ${changed} status changes), ${noPhone} of them without a WhatsApp number.`);
     }
   } catch (e) {
     console.warn("CRM sync failed (will retry next run):", e.message);
