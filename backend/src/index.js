@@ -75,6 +75,7 @@ require("./utils/scheduledJobs").startScheduledJobs();
 require("./utils/pushJobs").startPushJobs();
 require("./utils/instituteDrip").startInstituteDrip();
 require("./utils/partnerJobs").startPartnerJobs();
+require("./utils/crmSync").startCrmSync();
 
 // One line at startup with the live test catalogue (counts per class/type/subject
 // and question counts) — read from the Railway logs for sales material.
