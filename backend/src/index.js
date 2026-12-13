@@ -42,6 +42,7 @@ app.use("/api/v1/dashboard", require("./routes/dashboard"));
 app.use("/api/v1/mistakes",  require("./routes/mistakes"));
 app.use("/api/v1/planner",   require("./routes/planner"));
 app.use("/api/v1/weightage", require("./routes/weightage"));
+app.use("/api/v1/zoommap",   require("./routes/zoommap")); // Zoom Map: chapter/topic accuracy + topic practice
 app.use("/api/v1/leaderboard", require("./routes/leaderboard"));
 app.use("/api/v1/subscription", require("./routes/subscription"));
 app.use("/api/v1/parent-pay", require("./routes/parentPay")); // public: parent pays for a student (no login)
