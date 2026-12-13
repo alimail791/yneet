@@ -171,7 +171,7 @@ export default function Layout() {
     { to: "/help",    label: "Help & FAQ", icon: "❓" },
   ] : [
     ...(isJunior(user) ? [] : [{ to: "/all-india", label: "All-India Mock (Sun)", icon: "🏆" }]),
-    { to: "/zoom",      label: "Biology Zoom Map",   icon: "🔍" },
+    { to: "/zoom",      label: "Zoom Map (Bio, Chem, Phy)", icon: "🔍" },
     { href: REKNOW_URL, label: "ReKnow: rediscover concepts", icon: "💡" },
     { to: "/pyq",        label: "Previous Year Qs",   icon: "📅" },
     { to: "/biology",   label: "Biology Flashcards", icon: "🧬" },

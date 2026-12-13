@@ -1,11 +1,18 @@
-// YNeet Zoom Map — zoom from the whole of Biology down to a single fact.
-// Level 0 Biology → 1 unit → 2 chapter → 3 topic (facts + 5-MCQ practice).
+// YNeet Zoom Map — zoom from a whole subject down to a single fact.
+// Level 0 subject (Biology / Chemistry / Physics tabs) → 1 unit → 2 chapter →
+// 3 topic (facts + 5-MCQ practice).
 // Tiles are sized by NEET weightage and coloured by the student's own accuracy.
-// Position lives in the URL (?u=&c=&t=) so the phone's back button zooms out.
+// Position lives in the URL (?s=&u=&c=&t=) so the phone's back button zooms out.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import api from "../lib/api";
-import { ZOOM_BIOLOGY, allChapters, keyOf } from "../data/zoomBiology";
+import { ZOOM_BIOLOGY, keyOf } from "../data/zoomBiology";
+import { ZOOM_CHEMISTRY } from "../data/zoomChemistry";
+import { ZOOM_PHYSICS } from "../data/zoomPhysics";
+
+const SUBJECTS = { Biology: ZOOM_BIOLOGY, Chemistry: ZOOM_CHEMISTRY, Physics: ZOOM_PHYSICS };
+// Tile sizes are judged as if every subject were a 90-question paper.
+const SCALE = { Biology: 1, Chemistry: 2, Physics: 2 };
 
 const STATUS = {
   strong: { bg: "#d1fae5", border: "#059669", text: "#065f46", label: "Strong (75%+)" },
@@ -37,13 +44,19 @@ function topicStats(chStats, topic) {
 
 export default function ZoomMapPage() {
   const [params, setParams] = useSearchParams();
-  const [stats, setStats] = useState(null);
+  const subject = SUBJECTS[params.get("s")] ? params.get("s") : "Biology";
+  const data = SUBJECTS[subject];
+  const scale = SCALE[subject];
+  const [allStats, setAllStats] = useState({});
+  const stats = allStats[subject] || null;
   const [anim, setAnim] = useState({ key: 0, origin: "50% 50%", dir: "in" });
   const [query, setQuery] = useState("");
-  const loadStats = () => api.get("/zoommap/stats", { params: { subject: "Biology" } }).then((r) => setStats(r.data.chapters)).catch(() => setStats({}));
-  useEffect(() => { loadStats(); }, []);
+  const loadStats = () => api.get("/zoommap/stats", { params: { subject } })
+    .then((r) => setAllStats((a) => ({ ...a, [subject]: r.data.chapters })))
+    .catch(() => setAllStats((a) => ({ ...a, [subject]: {} })));
+  useEffect(() => { loadStats(); }, [subject]);
 
-  const unit = ZOOM_BIOLOGY.units.find((u) => u.id === params.get("u"));
+  const unit = data.units.find((u) => u.id === params.get("u"));
   const chapter = unit?.chapters.find((c) => keyOf(c.chapter) === params.get("c"));
   const topicIdx = chapter && params.get("t") !== null ? Number(params.get("t")) : NaN;
   const topic = chapter && Number.isInteger(topicIdx) ? chapter.topics[topicIdx] : null;
@@ -58,7 +71,7 @@ export default function ZoomMapPage() {
     prevLevel.current = level;
     setAnim((a) => ({ key: a.key + 1, origin: dir === "in" ? lastOrigin.current : "50% 50%", dir }));
     window.scrollTo({ top: 0 });
-  }, [level, params.get("u"), params.get("c"), params.get("t")]);
+  }, [level, subject, params.get("u"), params.get("c"), params.get("t")]);
 
   const go = (next, e) => {
     if (e?.currentTarget) {
@@ -66,7 +79,7 @@ export default function ZoomMapPage() {
       const sr = stageRef.current?.getBoundingClientRect() || { left: 0, top: 0 };
       lastOrigin.current = `${r.left + r.width / 2 - sr.left}px ${r.top + r.height / 2 - sr.top}px`;
     }
-    setParams(next);
+    setParams({ s: subject, ...next });
   };
 
   const chStats = (c) => stats?.[keyOf(c.chapter)];
@@ -76,7 +89,7 @@ export default function ZoomMapPage() {
   }, { q: 0, n: 0, c: 0 });
 
   const crumbs = [
-    { label: "Biology", to: {} },
+    { label: subject, to: {} },
     unit && { label: unit.title, to: { u: unit.id } },
     chapter && { label: chapter.chapter, to: { u: unit.id, c: keyOf(chapter.chapter) } },
     topic && { label: topic.title, to: null },
@@ -111,10 +124,10 @@ export default function ZoomMapPage() {
       </div>
 
       <div key={anim.key} ref={stageRef} className="zm-stage" style={{ "--zm-anim": anim.dir === "in" ? "zmIn" : "zmOut", transformOrigin: anim.origin }}>
-        {level === 0 && <BiologyLevel stats={stats} unitTotals={unitTotals} go={go} query={query} setQuery={setQuery} chStats={chStats} />}
-        {level === 1 && <UnitLevel unit={unit} chStats={chStats} go={go} />}
-        {level === 2 && <ChapterLevel unit={unit} chapter={chapter} s={chStats(chapter)} go={go} />}
-        {level === 3 && <TopicLevel unit={unit} chapter={chapter} topic={topic} idx={topicIdx} s={chStats(chapter)} go={go} onPracticed={loadStats} />}
+        {level === 0 && <SubjectLevel subject={subject} data={data} scale={scale} stats={stats} unitTotals={unitTotals} go={go} query={query} setQuery={setQuery} />}
+        {level === 1 && <UnitLevel unit={unit} scale={scale} chStats={chStats} go={go} />}
+        {level === 2 && <ChapterLevel subject={subject} unit={unit} chapter={chapter} s={chStats(chapter)} go={go} />}
+        {level === 3 && <TopicLevel subject={subject} unit={unit} chapter={chapter} topic={topic} idx={topicIdx} s={chStats(chapter)} go={go} onPracticed={loadStats} />}
       </div>
 
       <Legend />
@@ -154,23 +167,28 @@ const Meta = ({ q, n, c, minN = 5 }) => (
   </span>
 );
 
-function BiologyLevel({ stats, unitTotals, go, query, setQuery, chStats }) {
+function SubjectLevel({ subject, data, scale, stats, unitTotals, go, query, setQuery }) {
   const hits = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (q.length < 3) return [];
     const out = [];
-    for (const u of ZOOM_BIOLOGY.units) for (const c of u.chapters) c.topics.forEach((t, i) => {
+    for (const u of data.units) for (const c of u.chapters) c.topics.forEach((t, i) => {
       const fact = t.facts.find((f) => f.toLowerCase().includes(q));
       if (t.title.toLowerCase().includes(q) || c.chapter.toLowerCase().includes(q) || fact) out.push({ u, c, t, i, fact });
     });
     return out.slice(0, 12);
-  }, [query]);
+  }, [query, data]);
 
   return (
     <>
-      <h1 style={{ fontSize: 26, fontWeight: 800, margin: "4px 0" }}>🔍 Biology Zoom Map</h1>
-      <p style={{ color: "var(--text2)", fontSize: 14, marginBottom: 12 }}>{ZOOM_BIOLOGY.idea} Tap any tile to zoom in.</p>
-      <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a topic or fact (e.g. Okazaki, Kranz, Rh factor)"
+      <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
+        {Object.keys(SUBJECTS).map((s) => (
+          <button key={s} onClick={() => { setQuery(""); go({ s }); }} className={s === subject ? "btn btn-blue btn-sm" : "btn btn-outline btn-sm"} style={{ flex: 1, justifyContent: "center" }}>{s}</button>
+        ))}
+      </div>
+      <h1 style={{ fontSize: 26, fontWeight: 800, margin: "4px 0" }}>🔍 {subject} Zoom Map</h1>
+      <p style={{ color: "var(--text2)", fontSize: 14, marginBottom: 12 }}>{data.idea} Tap any tile to zoom in.</p>
+      <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={PLACEHOLDER[subject]}
         style={{ width: "100%", padding: "11px 12px", borderRadius: 10, border: "1.5px solid var(--gray3)", fontSize: 15, marginBottom: 12 }} />
       {hits.length > 0 && (
         <div className="card" style={{ marginBottom: 12, display: "grid", gap: 8 }}>
@@ -184,10 +202,10 @@ function BiologyLevel({ stats, unitTotals, go, query, setQuery, chStats }) {
       )}
       {!stats && <div className="spinner" style={{ margin: "10px auto" }} />}
       <div className="zm-grid">
-        {ZOOM_BIOLOGY.units.map((u) => {
+        {data.units.map((u) => {
           const t = unitTotals(u);
           return (
-            <Tile key={u.id} status={statusOf(t.n, t.c, 8)} size={t.q / 2.2} onClick={(e) => go({ u: u.id }, e)}>
+            <Tile key={u.id} status={statusOf(t.n, t.c, 8)} size={(t.q * scale) / 2.2} onClick={(e) => go({ u: u.id }, e)}>
               <span style={{ fontSize: 26 }}>{u.emoji}</span>
               <strong style={{ fontSize: 15, lineHeight: 1.25 }}>{u.title}</strong>
               <span style={{ fontSize: 12 }}>{u.chapters.length} chapter{u.chapters.length > 1 ? "s" : ""}</span>
@@ -200,7 +218,13 @@ function BiologyLevel({ stats, unitTotals, go, query, setQuery, chStats }) {
   );
 }
 
-function UnitLevel({ unit, chStats, go }) {
+const PLACEHOLDER = {
+  Biology: "Find a topic or fact (e.g. Okazaki, Kranz, Rh factor)",
+  Chemistry: "Find a topic or fact (e.g. Cannizzaro, Ksp, hybridisation)",
+  Physics: "Find a topic or formula (e.g. escape speed, Doppler, Zener)",
+};
+
+function UnitLevel({ unit, scale, chStats, go }) {
   return (
     <>
       <h1 style={{ fontSize: 24, fontWeight: 800 }}>{unit.emoji} {unit.title}</h1>
@@ -209,7 +233,7 @@ function UnitLevel({ unit, chStats, go }) {
         {unit.chapters.map((c) => {
           const s = chStats(c) || {};
           return (
-            <Tile key={c.chapter} status={statusOf(s.attempted, s.correct)} size={s.expectedQs || 1} onClick={(e) => go({ u: unit.id, c: keyOf(c.chapter) }, e)}>
+            <Tile key={c.chapter} status={statusOf(s.attempted, s.correct)} size={(s.expectedQs || 1) * scale} onClick={(e) => go({ u: unit.id, c: keyOf(c.chapter) }, e)}>
               <span style={{ fontSize: 11, fontWeight: 700, opacity: 0.75 }}>CLASS {c.classLevel.replace("th", "")}</span>
               <strong style={{ fontSize: 15, lineHeight: 1.25 }}>{c.chapter}</strong>
               <span style={{ fontSize: 12 }}>{c.topics.length} topics</span>
@@ -222,8 +246,8 @@ function UnitLevel({ unit, chStats, go }) {
   );
 }
 
-function ChapterLevel({ unit, chapter, s, go }) {
-  const practice = `/practice?subject=Biology&chapter=${encodeURIComponent(chapter.chapter)}`;
+function ChapterLevel({ subject, unit, chapter, s, go }) {
+  const practice = `/practice?subject=${subject}&chapter=${encodeURIComponent(chapter.chapter)}`;
   return (
     <>
       <p style={{ fontSize: 12, fontWeight: 700, color: "var(--text2)" }}>CLASS {chapter.classLevel.replace("th", "")} · {unit.title.toUpperCase()}</p>
@@ -252,7 +276,7 @@ function ChapterLevel({ unit, chapter, s, go }) {
 }
 const pill = { background: "var(--gray2)", borderRadius: 20, padding: "5px 10px", fontWeight: 600 };
 
-function TopicLevel({ unit, chapter, topic, idx, s, go, onPracticed }) {
+function TopicLevel({ subject, unit, chapter, topic, idx, s, go, onPracticed }) {
   const [quiz, setQuiz] = useState(false);
   const ts = topicStats(s, topic);
   const status = statusOf(ts.n, ts.c, 3);
@@ -286,22 +310,22 @@ function TopicLevel({ unit, chapter, topic, idx, s, go, onPracticed }) {
           {next && <button className="btn btn-outline" style={{ justifyContent: "center", height: 48 }} onClick={(e) => go({ u: unit.id, c: keyOf(chapter.chapter), t: String(idx + 1) }, e)}>Next: {next.title} →</button>}
         </div>
       )}
-      {quiz && <MiniQuiz chapter={chapter.chapter} match={topic.match} onDone={() => { setQuiz(false); onPracticed(); }} />}
+      {quiz && <MiniQuiz subject={subject} chapter={chapter.chapter} match={topic.match} onDone={() => { setQuiz(false); onPracticed(); }} />}
     </>
   );
 }
 
-function MiniQuiz({ chapter, match, onDone }) {
+function MiniQuiz({ subject, chapter, match, onDone }) {
   const [state, setState] = useState({ loading: true });
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState(null);
   const [score, setScore] = useState(0);
 
   useEffect(() => {
-    api.get("/zoommap/practice", { params: { subject: "Biology", chapter, match: match.join(","), limit: 5 } })
+    api.get("/zoommap/practice", { params: { subject, chapter, match: match.join(","), limit: 5 } })
       .then((r) => setState({ questions: r.data.questions, scope: r.data.scope }))
       .catch((e) => setState({ error: e.response?.status, message: e.response?.data?.message }));
-  }, [chapter]);
+  }, [subject, chapter]);
 
   if (state.loading) return <div className="card" style={{ marginTop: 14 }}><div className="spinner" style={{ margin: "0 auto" }} /></div>;
   if (state.error === 402) return (
