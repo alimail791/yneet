@@ -5,6 +5,7 @@
 // middleware) with User.partnerId set. They never have a Raise Academy account:
 // their session token is signed here with the shared JWT_SECRET.
 const bcrypt = require("bcryptjs");
+const { payLog, payError } = require("../utils/paylog");
 const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const P = require("../utils/partners");
@@ -147,6 +148,7 @@ exports.checkout = async (req, res) => {
       }];
     }
     const order = await P.rzp().orders.create(orderReq);
+    payLog("order_created", { via: "portal", partner: partner.id, user: req.user.id, months, amount: `${(split.amount / 100).toFixed(2)}INR`, payout: mode, order: order.id });
     await prisma.partnerPayment.create({
       data: {
         partnerId: partner.id, userId: req.user.id, kind: "student", months, payoutMode: mode,
@@ -160,6 +162,7 @@ exports.checkout = async (req, res) => {
       prefill: { name: req.user.name, contact: req.user.phone || "" },
     });
   } catch (err) {
+    payError("order_failed", { via: "portal", partner: req.partner?.id, user: req.user?.id, reason: err?.error?.description || err.message });
     console.error("portal checkout error:", err.error || err);
     res.status(500).json({ success: false, message: "Could not start the payment. Please try again." });
   }
@@ -169,14 +172,21 @@ exports.checkout = async (req, res) => {
 exports.verify = async (req, res) => {
   try {
     const { razorpay_order_id: o, razorpay_payment_id: p, razorpay_signature: s } = req.body || {};
-    if (!P.verifySignature(o, p, s)) return res.status(400).json({ success: false, message: "Payment could not be verified." });
+    if (!P.verifySignature(o, p, s)) {
+      payError("verify_bad_signature", { via: "portal", user: req.user.id, order: o, payment: p });
+      return res.status(400).json({ success: false, message: "Payment could not be verified." });
+    }
     const pay = await prisma.partnerPayment.findUnique({ where: { razorpayOrderId: o } });
-    if (!pay || pay.userId !== req.user.id) return res.status(400).json({ success: false, message: "Order mismatch" });
-    const r = await P.applyPaidOrder(o, p);
+    if (!pay || pay.userId !== req.user.id) {
+      payError("verify_order_mismatch", { via: "portal", user: req.user.id, order: o, payment: p });
+      return res.status(400).json({ success: false, message: "Order mismatch" });
+    }
+    const r = await P.applyPaidOrder(o, p, "portal_verify");
     if (!r.ok) return res.status(r.status || 400).json({ success: false, message: r.message });
     const subscription = await prisma.subscription.findUnique({ where: { userId: req.user.id } });
     res.json({ success: true, subscription });
   } catch (err) {
+    payError("verify_crashed", { via: "portal", order: req.body?.razorpay_order_id, payment: req.body?.razorpay_payment_id, reason: err.message });
     console.error("portal verify error:", err);
     res.status(500).json({ success: false, message: "Payment verification failed. If money was taken, it will be applied automatically within a few minutes." });
   }
@@ -188,16 +198,37 @@ exports.verify = async (req, res) => {
 exports.webhook = async (req, res) => {
   try {
     const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
-    if (!secret) return res.status(503).json({ ok: false });
+    if (!secret) {
+      payError("webhook_no_secret", { hint: "set_RAZORPAY_WEBHOOK_SECRET" });
+      return res.status(503).json({ ok: false });
+    }
     const raw = req.body instanceof Buffer ? req.body : Buffer.from(String(req.body || ""));
     const expected = crypto.createHmac("sha256", secret).update(raw).digest("hex");
     const got = String(req.get("x-razorpay-signature") || "");
-    if (expected.length !== got.length || !crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(got))) return res.status(400).json({ ok: false });
+    if (expected.length !== got.length || !crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(got))) {
+      payError("webhook_bad_signature");
+      return res.status(400).json({ ok: false });
+    }
     const evt = JSON.parse(raw.toString("utf8"));
+    const ent = evt.payload?.payment?.entity || {};
+    payLog("webhook_received", {
+      event: evt.event,
+      order: ent.order_id,
+      payment: ent.id,
+      amount: ent.amount != null ? `${(ent.amount / 100).toFixed(2)}${ent.currency || ""}` : undefined,
+      method: ent.method,
+      status: ent.status,
+    });
+    if (evt.event === "payment.failed") {
+      payError("payment_failed", { order: ent.order_id, payment: ent.id, method: ent.method, reason: ent.error_description || ent.error_reason || ent.error_code });
+    }
     if (evt.event === "payment.captured") {
       const pay = evt.payload?.payment?.entity;
       if (pay?.order_id && await prisma.partnerPayment.findUnique({ where: { razorpayOrderId: pay.order_id } })) {
-        await P.applyPaidOrder(pay.order_id, pay.id);
+        await P.applyPaidOrder(pay.order_id, pay.id, "webhook");
+      } else {
+        // Not a partner order — e.g. a yneet.in student/parent order (activated by /verify only).
+        payLog("webhook_not_partner_order", { order: pay?.order_id, payment: pay?.id, user: pay?.notes?.userId, source: pay?.notes?.source });
       }
     } else if (/^transfer\.(processed|failed|reversed)$/.test(evt.event)) {
       const t = evt.payload?.transfer?.entity;
@@ -218,6 +249,7 @@ exports.webhook = async (req, res) => {
     }
     res.json({ ok: true });
   } catch (err) {
+    payError("webhook_crashed", { reason: err.message });
     console.error("razorpay webhook error:", err);
     res.status(500).json({ ok: false });
   }

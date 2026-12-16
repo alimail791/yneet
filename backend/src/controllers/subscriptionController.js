@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const Razorpay = require("razorpay");
+const { payLog, payError } = require("../utils/paylog");
 const axios = require("axios");
 const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
@@ -118,6 +119,7 @@ exports.createCheckout = async (req, res) => {
     }
     res.json({ success: true, ...(await createOrderFor(req.user, plan, months)) });
   } catch (err) {
+    payError("order_failed", { via: "student", user: req.user?.id, reason: err?.error?.description || err.message });
     console.error("createCheckout error:", err);
     res.status(500).json({ success: false, message: "Could not start checkout" });
   }
@@ -126,8 +128,10 @@ exports.createCheckout = async (req, res) => {
 // Checks a Razorpay payment for `userId` and activates the plan bought in that
 // order. Used by the student's own checkout and by the parent payment link
 // (routes/parentPay.js). Returns { ok, status, message, subscription }.
-async function activatePaidOrder(userId, { razorpay_order_id, razorpay_payment_id, razorpay_signature } = {}) {
+async function activatePaidOrder(userId, { razorpay_order_id, razorpay_payment_id, razorpay_signature } = {}, via = "student") {
+  const ids = { via, user: userId, order: razorpay_order_id, payment: razorpay_payment_id };
   if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+    payError("verify_missing_details", ids);
     return { ok: false, status: 400, message: "Missing payment verification fields" };
   }
 
@@ -137,17 +141,20 @@ async function activatePaidOrder(userId, { razorpay_order_id, razorpay_payment_i
     .digest("hex");
 
   if (expected !== razorpay_signature) {
+    payError("verify_bad_signature", ids);
     return { ok: false, status: 400, message: "Payment signature verification failed" };
   }
 
   const existing = await prisma.subscription.findUnique({ where: { userId } });
   if (!existing || existing.razorpayOrderId !== razorpay_order_id) {
+    payError("verify_order_mismatch", { ...ids, saved_order: existing?.razorpayOrderId });
     return { ok: false, status: 400, message: "Order mismatch" };
   }
 
   // Months and amount come from the Razorpay order itself (set at checkout).
   const order = await razorpay.orders.fetch(razorpay_order_id);
   if (String(order.notes?.userId) !== String(userId)) {
+    payError("verify_order_other_user", { ...ids, order_user: order.notes?.userId });
     return { ok: false, status: 400, message: "Order mismatch" };
   }
   const months = monthsOf(order.notes?.months);
@@ -168,6 +175,7 @@ async function activatePaidOrder(userId, { razorpay_order_id, razorpay_payment_i
       expiryReminderSent: false,
     },
   });
+  payLog("PAID", { ...ids, plan: "MONTHLY", months, amount: `${(order.amount / 100).toFixed(2)}INR`, till: endDate?.toISOString?.().slice(0, 10) });
 
   // Refer & Earn: +15 days to whoever referred this student (once).
   await grantReferralReward(userId).catch((e) => console.warn("Referral reward failed:", e.message));
@@ -202,6 +210,7 @@ async function createOrderFor(user, plan, months, extraNotes = {}) {
   });
   // Only the pending order id is stored — the current plan (e.g. an active trial)
   // stays untouched until the payment is verified.
+  payLog("order_created", { via: extraNotes.payer || "student", user: user.id, months, amount: `${(amount / 100).toFixed(2)}INR`, order: order.id });
   await prisma.subscription.upsert({
     where: { userId: user.id },
     update: { razorpayOrderId: order.id },
@@ -220,6 +229,7 @@ exports.verifyPayment = async (req, res) => {
     if (!r.ok) return res.status(r.status).json({ success: false, message: r.message });
     res.json({ success: true, subscription: r.subscription });
   } catch (err) {
+    payError("verify_crashed", { via: "student", user: req.user?.id, order: req.body?.razorpay_order_id, payment: req.body?.razorpay_payment_id, reason: err?.error?.description || err.message });
     console.error("verifyPayment error:", err);
     res.status(500).json({ success: false, message: "Payment verification failed" });
   }

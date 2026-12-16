@@ -8,6 +8,7 @@
 // Money is stored in PAISE everywhere in the partner tables.
 const crypto = require("crypto");
 const Razorpay = require("razorpay");
+const { payLog, payError } = require("./paylog");
 const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
 
@@ -204,7 +205,26 @@ async function extendLogin(tx, userId, months) {
 
 // Marks a Razorpay order paid and applies it — once. Safe to call from the
 // browser callback and the webhook for the same order.
-async function applyPaidOrder(orderId, paymentId) {
+async function applyPaidOrder(orderId, paymentId, via = "verify") {
+  const r = await applyPaidOrderTx(orderId, paymentId);
+  const pay = r.payment;
+  if (!r.ok) payError("order_not_found", { via, product: "partner", order: orderId, payment: paymentId });
+  else if (r.already) payLog("already_paid", { via, product: "partner", order: orderId, payment: paymentId });
+  else payLog("PAID", {
+    via,
+    product: pay.kind === "credits" ? "partner_credits" : "partner_portal",
+    partner: pay.partnerId,
+    user: pay.userId,
+    [pay.kind === "credits" ? "logins" : "months"]: pay.months,
+    amount: `${(pay.amount / 100).toFixed(2)}INR`,
+    payout: pay.payoutMode,
+    order: orderId,
+    payment: paymentId,
+  });
+  return r;
+}
+
+async function applyPaidOrderTx(orderId, paymentId) {
   return prisma.$transaction(async (tx) => {
     const pay = await tx.partnerPayment.findUnique({ where: { razorpayOrderId: orderId } });
     if (!pay) return { ok: false, status: 404, message: "Order not found" };

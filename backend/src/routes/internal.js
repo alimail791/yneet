@@ -1,4 +1,5 @@
 const router = require("express").Router();
+const { payLog, payError } = require("../utils/paylog");
 const { applyInstituteAccess } = require("../utils/instituteAccess");
 const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
@@ -191,8 +192,10 @@ router.post("/razorpay/order", async (req, res) => {
       receipt: String(req.body?.receipt || `inst_${Date.now()}`).slice(0, 40),
       notes: { ...(req.body?.notes || {}), source: "raiseacademy-institute" },
     });
+    payLog("order_created", { via: "raiseacademy_institute", amount: `${(order.amount / 100).toFixed(2)}INR`, order: order.id, receipt: order.receipt });
     res.json({ success: true, orderId: order.id, amount: order.amount, currency: order.currency, keyId: process.env.RAZORPAY_KEY_ID });
   } catch (err) {
+    payError("order_failed", { via: "raiseacademy_institute", reason: err?.error?.description || err.message });
     console.error("Institute razorpay order error:", err?.error || err.message);
     res.status(502).json({ success: false, message: "Could not start payment" });
   }
@@ -208,11 +211,23 @@ router.post("/razorpay/verify", async (req, res) => {
     if (!orderId || !paymentId || !signature) return res.status(400).json({ success: false, message: "Missing fields" });
     const expected = crypto.createHmac("sha256", process.env.RAZORPAY_KEY_SECRET).update(`${orderId}|${paymentId}`).digest("hex");
     const sigOk = expected.length === String(signature).length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(String(signature)));
-    if (!sigOk) return res.json({ success: true, valid: false, reason: "signature" });
+    if (!sigOk) {
+      payError("verify_bad_signature", { via: "raiseacademy_institute", order: orderId, payment: paymentId });
+      return res.json({ success: true, valid: false, reason: "signature" });
+    }
     const payment = await razorpay().payments.fetch(paymentId);
     const paid = payment && payment.order_id === orderId && ["captured", "authorized"].includes(payment.status);
+    (paid ? payLog : payError)(paid ? "PAID" : "verify_not_paid", {
+      via: "raiseacademy_institute",
+      amount: payment?.amount != null ? `${(payment.amount / 100).toFixed(2)}INR` : undefined,
+      method: payment?.method,
+      status: payment?.status,
+      order: orderId,
+      payment: paymentId,
+    });
     res.json({ success: true, valid: !!paid, status: payment?.status, amount: payment?.amount, method: payment?.method, reason: paid ? null : "not paid" });
   } catch (err) {
+    payError("verify_crashed", { via: "raiseacademy_institute", order: req.body?.orderId, payment: req.body?.paymentId, reason: err?.error?.description || err.message });
     console.error("Institute razorpay verify error:", err?.error || err.message);
     res.status(502).json({ success: false, message: "Could not verify payment" });
   }

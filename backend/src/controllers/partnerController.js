@@ -2,6 +2,7 @@
 // results, money and payouts. Separate login (email + password) and its own
 // token secret, so a partner token never passes student or admin checks.
 const bcrypt = require("bcryptjs");
+const { payLog, payError } = require("../utils/paylog");
 const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const dns = require("dns").promises;
@@ -485,9 +486,11 @@ exports.creditsCheckout = async (req, res) => {
     const logins = Math.min(1000, Math.max(5, parseInt(req.body?.logins, 10) || 0));
     const split = P.creditSplit(req.partner, logins);
     const order = await P.rzp().orders.create({ amount: split.amount, currency: "INR", receipt: `pc_${Date.now()}`, notes: { portal: "1", partnerId: req.partner.id, credits: String(logins) } });
+    payLog("order_created", { via: "partner_credits", partner: req.partner.id, logins, amount: `${(split.amount / 100).toFixed(2)}INR`, order: order.id });
     await prisma.partnerPayment.create({ data: { partnerId: req.partner.id, kind: "credits", months: logins, payoutMode: req.partner.payoutMode, amount: split.amount, platformFee: split.platformFee, razorpayOrderId: order.id } });
     res.json({ success: true, orderId: order.id, amount: split.amount, currency: "INR", keyId: process.env.RAZORPAY_KEY_ID, logins, name: P.cfg.platformName(), prefill: { name: req.partner.name, email: req.partner.email, contact: req.partner.phone } });
   } catch (err) {
+    payError("order_failed", { via: "partner_credits", partner: req.partner?.id, reason: err?.error?.description || err.message });
     console.error("credits checkout error:", err.error || err);
     res.status(500).json({ success: false, message: "Could not start the payment." });
   }
@@ -496,10 +499,16 @@ exports.creditsCheckout = async (req, res) => {
 // POST /api/v1/partner/credits/verify
 exports.creditsVerify = async (req, res) => {
   const { razorpay_order_id: o, razorpay_payment_id: p, razorpay_signature: s } = req.body || {};
-  if (!P.verifySignature(o, p, s)) return res.status(400).json({ success: false, message: "Payment could not be verified." });
+  if (!P.verifySignature(o, p, s)) {
+    payError("verify_bad_signature", { via: "partner_credits", partner: req.partner.id, order: o, payment: p });
+    return res.status(400).json({ success: false, message: "Payment could not be verified." });
+  }
   const pay = await prisma.partnerPayment.findUnique({ where: { razorpayOrderId: o } });
-  if (!pay || pay.partnerId !== req.partner.id || pay.kind !== "credits") return res.status(400).json({ success: false, message: "Order mismatch" });
-  const r = await P.applyPaidOrder(o, p);
+  if (!pay || pay.partnerId !== req.partner.id || pay.kind !== "credits") {
+    payError("verify_order_mismatch", { via: "partner_credits", partner: req.partner.id, order: o, payment: p });
+    return res.status(400).json({ success: false, message: "Order mismatch" });
+  }
+  const r = await P.applyPaidOrder(o, p, "credits_verify");
   if (!r.ok) return res.status(400).json({ success: false, message: r.message });
   res.json({ success: true, credits: (await P.balances(req.partner.id)).credits });
 };
