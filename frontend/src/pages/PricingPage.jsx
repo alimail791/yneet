@@ -19,7 +19,9 @@ export default function PricingPage() {
   const [plans, setPlans] = useState([]);
   const [trial, setTrial] = useState(null);
   const [tier, setTier] = useState(null); // { key, label, free }
-  const [months, setMonths] = useState(12);
+  const [months, setMonthsRaw] = useState(12);
+  const [choice, setChoice] = useState("MONTHS"); // "SPRINT" (Class 12 / dropper) or "MONTHS"
+  const setMonths = (v) => { setChoice("MONTHS"); setMonthsRaw(v); };
   const [startingTrial, setStartingTrial] = useState(false);
   const [payingPlan, setPayingPlan] = useState(null);
   const [error, setError] = useState(null);
@@ -27,7 +29,10 @@ export default function PricingPage() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    api.get("/subscription/plans").then((r) => { setPlans(r.data.plans); setTrial(r.data.trial || null); setTier(r.data.tier || null); }).catch(() => {});
+    api.get("/subscription/plans").then((r) => {
+      setPlans(r.data.plans); setTrial(r.data.trial || null); setTier(r.data.tier || null);
+      if ((r.data.plans || []).some((p) => p.key === "SPRINT")) setChoice("SPRINT"); // best value, picked first
+    }).catch(() => {});
   }, []);
 
   const startTrial = async () => {
@@ -61,7 +66,9 @@ export default function PricingPage() {
       const ok = await loadRazorpayScript();
       if (!ok) throw new Error("Could not load Razorpay checkout");
 
-      const { data: order } = await api.post("/subscription/checkout", { plan: planKey, months });
+      const isSprint = planKey === "SPRINT";
+      const { data: order } = await api.post("/subscription/checkout", { plan: planKey, months: isSprint ? 1 : months });
+      const what = isSprint ? "NEET 2027 Sprint" : `Full Access · ${monthsLabel}`;
 
       const rzp = new window.Razorpay({
         key: order.keyId,
@@ -69,7 +76,7 @@ export default function PricingPage() {
         currency: order.currency,
         order_id: order.orderId,
         name: "YNeet",
-        description: `Full Access · ${monthsLabel}`,
+        description: what,
         prefill: { name: user?.name, email: user?.email, contact: user?.phone || "" },
         theme: { color: "#1e3a8a" },
         handler: async (response) => {
@@ -81,7 +88,7 @@ export default function PricingPage() {
                 transaction_id: response.razorpay_payment_id,
                 value: order.amount / 100,
                 currency: order.currency || "INR",
-                items: [{ item_id: `${planKey}_${months}M`, item_name: `Full Access · ${monthsLabel}`, quantity: months }],
+                items: [{ item_id: isSprint ? "SPRINT" : `${planKey}_${months}M`, item_name: what, quantity: isSprint ? 1 : months }],
               });
             } catch { /* analytics must never block activation */ }
             await refreshUser();
@@ -121,16 +128,22 @@ export default function PricingPage() {
         "Mistake notebook, flashcards and formula sheets",
       ];
   const fallbackPlan = { key: "MONTHLY", label: "Monthly Full Access", amountRupees: 399, maxMonths: 12, prices: [] };
-  const plan = plans[0] || fallbackPlan;
+  const plan = plans.find((p) => p.key === "MONTHLY") || fallbackPlan;
+  const sprint = plans.find((p) => p.key === "SPRINT") || null;
+  const sprintOn = !!sprint && choice === "SPRINT";
+  const sprintTill = sprint ? new Date(sprint.validTill).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
   const priceOf = (n) => plan.prices?.find((r) => r.months === n) || { months: n, price: plan.amountRupees * n, saving: 0 };
   const selected = priceOf(months);
   const yearPrice = priceOf(12).price;
-  const OPTIONS = [
-    { months: 12, title: "Full year", note: "Best value" },
-    { months: 6, title: "6 months" },
-    { months: 1, title: "1 month" },
-  ];
-  const isOption = OPTIONS.some((o) => o.months === months);
+  // Class 12 / dropper: Sprint (best value), 1 month, full year; 6 months stays under "Other length"
+  const OPTIONS = sprint
+    ? [{ months: 1, title: "1 month" }, { months: 12, title: "Full year" }]
+    : [
+        { months: 12, title: "Full year", note: "Best value" },
+        { months: 6, title: "6 months" },
+        { months: 1, title: "1 month" },
+      ];
+  const isOption = !sprintOn && OPTIONS.some((o) => o.months === months);
   const inr = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
   const blueBtn = { width: "100%", justifyContent: "center", textAlign: "center", background: "var(--blue-mid)", color: "#fff", padding: "12px 0", borderRadius: "var(--r)", fontWeight: 700, border: "none", cursor: "pointer" };
 
@@ -236,9 +249,21 @@ export default function PricingPage() {
 
             <div className="card" style={{ padding: 24, textAlign: "left" }}>
               <p style={{ fontSize: 13, fontWeight: 700, color: "var(--blue-mid)", textTransform: "uppercase", letterSpacing: 0.4, marginBottom: 12 }}>Buy a plan</p>
+              {sprint && (
+                <button type="button" onClick={() => setChoice("SPRINT")}
+                  style={{ width: "100%", textAlign: "left", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "12px 14px", marginBottom: 8, borderRadius: 12, cursor: "pointer", background: sprintOn ? "var(--blue-light)" : "#fff", border: sprintOn ? "2px solid var(--blue-mid)" : "1.5px solid var(--gray3)" }}>
+                  <span>
+                    <span style={{ display: "block", fontWeight: 800, fontSize: 15, color: "var(--text)" }}>
+                      NEET 2027 Sprint <span className="chip chip-green" style={{ marginLeft: 4, fontSize: 11 }}>Best value</span>
+                    </span>
+                    <span style={{ fontSize: 12.5, color: "var(--text3)" }}>Everything till {sprintTill}, after NEET · one payment</span>
+                  </span>
+                  <span style={{ fontWeight: 800, fontSize: 18, color: "var(--text)", whiteSpace: "nowrap" }}>{inr(sprint.amountRupees)}</span>
+                </button>
+              )}
               {OPTIONS.map((o) => {
                 const pr = priceOf(o.months);
-                const on = months === o.months;
+                const on = !sprintOn && months === o.months;
                 return (
                   <button type="button" key={o.months} onClick={() => setMonths(o.months)}
                     style={{ width: "100%", textAlign: "left", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "12px 14px", marginBottom: 8, borderRadius: 12, cursor: "pointer", background: on ? "var(--blue-light)" : "#fff", border: on ? "2px solid var(--blue-mid)" : "1.5px solid var(--gray3)" }}>
@@ -261,23 +286,29 @@ export default function PricingPage() {
                 <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <button type="button" aria-label="Fewer months" onClick={() => setMonths((m) => Math.max(1, m - 1))}
                     style={{ width: 30, height: 30, borderRadius: "50%", border: "1px solid var(--gray3)", background: "#fff", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>−</button>
-                  <span style={{ minWidth: 76, textAlign: "center", fontWeight: 700, color: isOption ? "var(--text3)" : "var(--text)" }}>{monthsLabel}</span>
+                  <span style={{ minWidth: 76, textAlign: "center", fontWeight: 700, color: isOption || sprintOn ? "var(--text3)" : "var(--text)" }}>{monthsLabel}</span>
                   <button type="button" aria-label="More months" onClick={() => setMonths((m) => Math.min(plan.maxMonths || 12, m + 1))}
                     style={{ width: 30, height: 30, borderRadius: "50%", border: "1px solid var(--gray3)", background: "#fff", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>+</button>
                 </span>
               </div>
-              {months < 12 && selected.price >= yearPrice && (
+              {!sprintOn && months < 12 && selected.price >= yearPrice && (
                 <p style={{ fontSize: 12.5, color: "var(--amber)", marginBottom: 10 }}>
                   A full year costs the same. <button type="button" onClick={() => setMonths(12)} style={{ border: "none", background: "none", color: "var(--blue-mid)", fontWeight: 700, cursor: "pointer", padding: 0 }}>Switch to 12 months</button>
                 </p>
               )}
 
               <p style={{ fontSize: 13, color: "var(--text2)", marginBottom: 14 }}>
-                Valid till <strong>{validTill}</strong>{activeEnd ? " (added after your current plan)" : ""}
+                Valid till <strong>{sprintOn ? sprintTill : validTill}</strong>{!sprintOn && activeEnd ? " (added after your current plan)" : ""}
               </p>
-              <button className="btn" style={blueBtn} disabled={payingPlan === plan.key} onClick={() => pay(plan.key)}>
-                {payingPlan === plan.key ? "Opening checkout..." : `Pay ${inr(selected.price)} for ${monthsLabel}`}
-              </button>
+              {sprintOn ? (
+                <button className="btn" style={blueBtn} disabled={payingPlan === "SPRINT"} onClick={() => pay("SPRINT")}>
+                  {payingPlan === "SPRINT" ? "Opening checkout..." : `Pay ${inr(sprint.amountRupees)} for the NEET 2027 Sprint`}
+                </button>
+              ) : (
+                <button className="btn" style={blueBtn} disabled={payingPlan === plan.key} onClick={() => pay(plan.key)}>
+                  {payingPlan === plan.key ? "Opening checkout..." : `Pay ${inr(selected.price)} for ${monthsLabel}`}
+                </button>
+              )}
             </div>
           </div>
         )}

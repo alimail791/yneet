@@ -14,6 +14,7 @@ const razorpay = new Razorpay({
 // Amounts are in paise (Razorpay's unit). Keep these in sync with the pricing page copy.
 const PLANS = {
   MONTHLY: { label: "Monthly Full Access" }, // amount varies by class tier and months bought — see utils/pricing.js; always ends at month-end
+  SPRINT: { label: "NEET 2027 Sprint" }, // one price till just after NEET 2027, Class 12 and droppers only — see sprintFor in utils/pricing.js
 };
 
 // Free trial: 7 days of full access, no payment, once per student (30 days until
@@ -23,7 +24,7 @@ const PLANS = {
 const TRIAL_DAYS = 7;
 const TRIAL_PLAN = "TRIAL_30D";
 // A student can buy 1..MAX_MONTHS months of the MONTHLY plan in one payment.
-const { MAX_MONTHS, tierFor, priceRupees, priceTable } = require("../utils/pricing");
+const { MAX_MONTHS, tierFor, priceRupees, priceTable, sprintFor } = require("../utils/pricing");
 const monthsOf = (v) => Math.min(MAX_MONTHS, Math.max(1, parseInt(v, 10) || 1));
 
 // Eligible for the free trial = never had any plan activated (no paid, trial,
@@ -64,6 +65,7 @@ const { grantReferralReward } = require("../utils/referralReward");
 // valid session token is present, letting the MONTHLY price reflect their class tier.
 exports.getPlans = async (req, res) => {
   const tier = tierFor(req.user?.profile?.class);
+  const sprint = sprintFor(req.user?.profile?.class);
   res.json({
     success: true,
     tier: { key: tier.key, label: tier.label, free: !!tier.free },
@@ -73,6 +75,7 @@ exports.getPlans = async (req, res) => {
         duration: "Till end of current calendar month", maxMonths: MAX_MONTHS,
         prices: priceTable(tier), // [{ months, price, saving }] for 1..12
       },
+      ...(sprint ? [{ key: "SPRINT", label: sprint.label, amountRupees: sprint.price, validTill: sprint.endDate.toISOString(), bestValue: true }] : []),
     ],
     trial: { days: TRIAL_DAYS, eligible: !tier.free && (req.user ? trialEligible(req.user.subscription) : true) },
   });
@@ -116,6 +119,9 @@ exports.createCheckout = async (req, res) => {
     const months = monthsOf(req.body.months);
     if (tierFor(req.user.profile?.class).free) {
       return res.status(400).json({ success: false, message: "YNeet is free for Class 6–8 — no payment needed." });
+    }
+    if (plan === "SPRINT" && !sprintFor(req.user.profile?.class)) {
+      return res.status(400).json({ success: false, message: "The NEET 2027 Sprint is for Class 12 and droppers." });
     }
     res.json({ success: true, ...(await createOrderFor(req.user, plan, months)) });
   } catch (err) {
@@ -181,16 +187,21 @@ async function applyPaidSubscription(userId, order, paymentId, signature, via) {
     return { ok: true, subscription: existing, already: true };
   }
   const months = monthsOf(order.notes?.months);
+  const isSprint = order.notes?.plan === "SPRINT";
   const extending = isActiveSub(existing);
   const startDate = extending ? existing.startDate || new Date() : new Date();
-  const endDate = monthlyEndDate(months, existing);
+  // Sprint: till its fixed end date (or the current plan's end, if that is later)
+  const sprintEnd = new Date(order.notes?.sprintEnd || Date.now());
+  const endDate = isSprint
+    ? new Date(Math.max(+sprintEnd, extending ? +new Date(existing.endDate) : 0))
+    : monthlyEndDate(months, existing);
 
   // Only update if this payment hasn't been applied yet (guards against the
   // browser check and the webhook arriving at the same moment).
   const claimed = await prisma.subscription.updateMany({
     where: { userId, OR: [{ razorpayPaymentId: null }, { razorpayPaymentId: { not: paymentId } }] },
     data: {
-      plan: "MONTHLY",
+      plan: isSprint ? "SPRINT" : "MONTHLY",
       amount: order.amount,
       status: "active",
       startDate,
@@ -206,7 +217,7 @@ async function applyPaidSubscription(userId, order, paymentId, signature, via) {
     payLog("already_paid", ids);
     return { ok: true, subscription, already: true };
   }
-  payLog("PAID", { ...ids, plan: "MONTHLY", months, amount: `${(order.amount / 100).toFixed(2)}INR`, till: endDate?.toISOString?.().slice(0, 10) });
+  payLog("PAID", { ...ids, plan: isSprint ? "SPRINT" : "MONTHLY", months, amount: `${(order.amount / 100).toFixed(2)}INR`, till: endDate?.toISOString?.().slice(0, 10) });
 
   // Refer & Earn: +15 days to whoever referred this student (once).
   await grantReferralReward(userId).catch((e) => console.warn("Referral reward failed:", e.message));
@@ -243,12 +254,15 @@ async function activateFromWebhook(orderId, paymentId) {
 // Creates a Razorpay order for `months` of the student's class tier and remembers
 // it as the pending order. Shared by the student's checkout and the parent link.
 async function createOrderFor(user, plan, months, extraNotes = {}) {
-  const amount = getAmountPaise(user.profile?.class, months);
+  const sprint = plan === "SPRINT" ? sprintFor(user.profile?.class) : null;
+  if (plan === "SPRINT" && !sprint) throw new Error("Sprint not available for this class");
+  if (sprint) months = 1;
+  const amount = sprint ? sprint.price * 100 : getAmountPaise(user.profile?.class, months);
   const order = await razorpay.orders.create({
     amount,
     currency: "INR",
     receipt: `yneet_${user.id}_${Date.now()}`.slice(0, 40),
-    notes: { userId: user.id, plan, months: String(months), ...extraNotes },
+    notes: { userId: user.id, plan, months: String(months), ...(sprint ? { sprintEnd: sprint.endDate.toISOString() } : {}), ...extraNotes },
   });
   // Only the pending order id is stored — the current plan (e.g. an active trial)
   // stays untouched until the payment is verified.

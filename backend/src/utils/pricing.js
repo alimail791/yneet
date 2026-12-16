@@ -45,4 +45,19 @@ function priceTable(tier) {
   });
 }
 
-module.exports = { TIERS, CLASS_TIER, MAX_MONTHS, tierFor, isJuniorClass, priceRupees, priceTable };
+// NEET 2027 Sprint: one payment, full access until just after NEET 2027, for Class 12 and droppers
+// (Class 11 sits NEET 2028, so it isn't offered there). SPRINT_PRICE / SPRINT_END override the defaults;
+// it stops being sold 7 days before the end date.
+const SPRINT_CLASSES = ["12th", "Dropper"];
+const sprintPrice = () => parseInt(process.env.SPRINT_PRICE || "1499", 10);
+const sprintEndsOn = () => process.env.SPRINT_END || "2027-05-31"; // India date, inclusive
+// 23:59:59 India time on the end date
+const sprintEndDate = () => new Date(Date.parse(`${sprintEndsOn()}T23:59:59.999+05:30`));
+function sprintFor(classLevel, now = new Date()) {
+  if (!SPRINT_CLASSES.includes(classLevel)) return null;
+  const end = sprintEndDate();
+  if (!(end > new Date(now.getTime() + 7 * 864e5))) return null;
+  return { key: "SPRINT", label: "NEET 2027 Sprint", price: sprintPrice(), endDate: end };
+}
+
+module.exports = { TIERS, CLASS_TIER, MAX_MONTHS, tierFor, isJuniorClass, priceRupees, priceTable, sprintFor, sprintEndDate, SPRINT_CLASSES };
