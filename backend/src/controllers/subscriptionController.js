@@ -146,6 +146,11 @@ async function activatePaidOrder(userId, { razorpay_order_id, razorpay_payment_i
   }
 
   const existing = await prisma.subscription.findUnique({ where: { userId } });
+  if (existing && existing.razorpayPaymentId === razorpay_payment_id) {
+    // Already switched on by Razorpay's webhook — don't add the months twice.
+    payLog("already_paid", ids);
+    return { ok: true, subscription: existing, already: true };
+  }
   if (!existing || existing.razorpayOrderId !== razorpay_order_id) {
     payError("verify_order_mismatch", { ...ids, saved_order: existing?.razorpayOrderId });
     return { ok: false, status: 400, message: "Order mismatch" };
@@ -157,24 +162,50 @@ async function activatePaidOrder(userId, { razorpay_order_id, razorpay_payment_i
     payError("verify_order_other_user", { ...ids, order_user: order.notes?.userId });
     return { ok: false, status: 400, message: "Order mismatch" };
   }
+  return applyPaidSubscription(userId, order, razorpay_payment_id, razorpay_signature, via);
+}
+
+// Switches the plan bought in `order` on for `userId` — exactly once per
+// payment id, so the browser check (activatePaidOrder) and Razorpay's webhook
+// (activateFromWebhook) can both run for the same payment without adding the
+// months twice. Returns { ok, subscription, already? }.
+async function applyPaidSubscription(userId, order, paymentId, signature, via) {
+  const ids = { via, user: userId, order: order.id, payment: paymentId };
+  const existing = await prisma.subscription.findUnique({ where: { userId } });
+  if (!existing) {
+    payError("no_subscription_row", ids);
+    return { ok: false, status: 404, message: "Subscription not found" };
+  }
+  if (existing.razorpayPaymentId === paymentId) {
+    payLog("already_paid", ids);
+    return { ok: true, subscription: existing, already: true };
+  }
   const months = monthsOf(order.notes?.months);
   const extending = isActiveSub(existing);
   const startDate = extending ? existing.startDate || new Date() : new Date();
   const endDate = monthlyEndDate(months, existing);
 
-  const subscription = await prisma.subscription.update({
-    where: { userId },
+  // Only update if this payment hasn't been applied yet (guards against the
+  // browser check and the webhook arriving at the same moment).
+  const claimed = await prisma.subscription.updateMany({
+    where: { userId, OR: [{ razorpayPaymentId: null }, { razorpayPaymentId: { not: paymentId } }] },
     data: {
       plan: "MONTHLY",
       amount: order.amount,
       status: "active",
       startDate,
       endDate,
-      razorpayPaymentId: razorpay_payment_id,
-      razorpaySignature: razorpay_signature,
+      razorpayOrderId: order.id,
+      razorpayPaymentId: paymentId,
+      razorpaySignature: signature || "webhook",
       expiryReminderSent: false,
     },
   });
+  const subscription = await prisma.subscription.findUnique({ where: { userId } });
+  if (!claimed.count) {
+    payLog("already_paid", ids);
+    return { ok: true, subscription, already: true };
+  }
   payLog("PAID", { ...ids, plan: "MONTHLY", months, amount: `${(order.amount / 100).toFixed(2)}INR`, till: endDate?.toISOString?.().slice(0, 10) });
 
   // Refer & Earn: +15 days to whoever referred this student (once).
@@ -196,6 +227,17 @@ async function activatePaidOrder(userId, { razorpay_order_id, razorpay_payment_i
   }
 
   return { ok: true, subscription };
+}
+
+// Razorpay webhook backstop for yneet.in student / parent-link orders: switches
+// the plan on even if the student closed the page before the browser check ran.
+// The webhook's signature is checked by the caller (portalController.webhook).
+// Returns null when the order isn't a yneet.in subscription order.
+async function activateFromWebhook(orderId, paymentId) {
+  const order = await razorpay.orders.fetch(orderId);
+  const n = order.notes || {};
+  if (!n.userId || n.portal || n.source) return null; // partner portal / institute orders are handled elsewhere
+  return applyPaidSubscription(String(n.userId), order, paymentId, null, n.payer === "parent" ? "webhook_parent" : "webhook");
 }
 
 // Creates a Razorpay order for `months` of the student's class tier and remembers
@@ -238,6 +280,7 @@ exports.verifyPayment = async (req, res) => {
 // exported for tests
 exports._internal = { monthlyEndDate, trialEligible, trialWindow, monthsOf, endOfMonth };
 exports.activatePaidOrder = activatePaidOrder;
+exports.activateFromWebhook = activateFromWebhook;
 exports.createOrderFor = createOrderFor;
 exports.PLANS = PLANS;
 exports.monthsOf = monthsOf;

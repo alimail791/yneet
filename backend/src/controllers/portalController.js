@@ -226,9 +226,11 @@ exports.webhook = async (req, res) => {
       const pay = evt.payload?.payment?.entity;
       if (pay?.order_id && await prisma.partnerPayment.findUnique({ where: { razorpayOrderId: pay.order_id } })) {
         await P.applyPaidOrder(pay.order_id, pay.id, "webhook");
-      } else {
-        // Not a partner order — e.g. a yneet.in student/parent order (activated by /verify only).
-        payLog("webhook_not_partner_order", { order: pay?.order_id, payment: pay?.id, user: pay?.notes?.userId, source: pay?.notes?.source });
+      } else if (pay?.order_id) {
+        // yneet.in student / parent-link order: switch the plan on here too, in case
+        // the student closed the page before the browser check ran.
+        const r = await require("./subscriptionController").activateFromWebhook(pay.order_id, pay.id);
+        if (!r) payLog("webhook_other_order", { order: pay.order_id, payment: pay.id, source: pay.notes?.source });
       }
     } else if (/^transfer\.(processed|failed|reversed)$/.test(evt.event)) {
       const t = evt.payload?.transfer?.entity;
