@@ -4,7 +4,7 @@ import { platformName } from "../utils/brand";
 export default function ConsoleAgreement() {
   const terms = [
     "You sell access to the NEET test platform under your own brand, domain, logo and price. The platform name is never shown to your students.",
-    "You set the monthly price per student login (minimum ₹600). The platform keeps a fixed fee of ₹400 per active login per month; the rest is your share, after payment gateway charges (about 2.36%).",
+    "You set the monthly price per student login (minimum ₹399). The platform keeps a fixed fee of ₹199 per active login per month; the rest is your share, after payment gateway charges (about 2.36%).",
     "Students pay on your portal. Your share is sent automatically to your bank account (automatic split) or paid every Monday for the week before (weekly payout). Or you can prepay logins (credits) and collect from students yourself.",
     "Each login is for one student, one active device at a time. Logins used on many devices may be locked after a warning.",
     "Refunds follow the refund policy shown on your portal. When a payment is refunded, your share and the platform fee for it are reversed.",

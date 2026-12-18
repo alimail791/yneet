@@ -6,7 +6,8 @@ import { LegalLinks } from "../legal/LegalPages";
 
 // Public landing page of the partner host (partners.<domain> and the bare domain):
 // sells the white-label NEET test series to YouTubers, Instagram pages and teachers.
-const FEE = 400;
+const FEE = 199; // Dec 2026: was 400 (keep in sync with PARTNER_PLATFORM_FEE)
+const MIN = 399; // PARTNER_MIN_PRICE (was 600)
 const GATEWAY = 0.0236;
 const inr = (n) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
@@ -37,20 +38,20 @@ const FAQ = [
   ["How do I get paid?", "Choose automatic split (your share goes to your bank a few days after each payment), a weekly payout every Monday, or prepaid logins where you collect from students yourself."],
   ["Who makes the tests?", "Our academic team creates and updates the full NEET question bank, mocks and PYQs. You focus on teaching and promoting."],
   ["What if a student shares their login?", "Each login works on one device at a time, and your dashboard flags logins used on many devices so you can reset or switch them off."],
-  ["Can I set my own price?", "Yes, from ₹600 per student per month. You can also offer 3, 6 and 12-month plans and a free trial."],
+  ["Can I set my own price?", "Yes, from ₹399 per student per month. You can also offer 3, 6 and 12-month plans and a free trial."],
 ];
 
 function Calculator() {
   const [students, setStudents] = useState(100);
   const [price, setPrice] = useState(900);
-  const p = Math.max(600, Number(price) || 600);
+  const p = Math.max(MIN, Number(price) || MIN);
   const each = Math.max(0, p - FEE - p * GATEWAY);
   return (
     <div className="card" style={{ padding: 24, maxWidth: 560, margin: "0 auto" }}>
       <label className="form-label">Paying students per month: <b>{students}</b></label>
       <input type="range" min="10" max="1000" step="10" value={students} onChange={(e) => setStudents(Number(e.target.value))} style={{ width: "100%", marginBottom: 16 }} />
       <label className="form-label">Your price per student per month (₹)</label>
-      <input className="form-input" type="number" min="600" step="50" value={price} onChange={(e) => setPrice(e.target.value)} style={{ marginBottom: 18 }} />
+      <input className="form-input" type="number" min={MIN} step="50" value={price} onChange={(e) => setPrice(e.target.value)} style={{ marginBottom: 18 }} />
       <div style={{ background: "var(--blue-light)", borderRadius: 12, padding: 16, textAlign: "center" }}>
         <div style={{ fontSize: 14, color: "var(--text2)" }}>You earn about</div>
         <div style={{ fontSize: 36, fontWeight: 900, color: "var(--blue)" }}>{inr(each * students)}<span style={{ fontSize: 16, fontWeight: 600 }}> / month</span></div>

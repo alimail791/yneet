@@ -1,7 +1,7 @@
 # White-label partner portals
 
 Partners (NEET YouTubers, Instagram pages, coaching teachers) sell YNeet tests under their own brand.
-Students pay the partner's price; YNeet keeps `PARTNER_PLATFORM_FEE` (₹400) per login per month.
+Students pay the partner's price; YNeet keeps `PARTNER_PLATFORM_FEE` (₹199, was ₹400 until Dec 2026) per login per month.
 
 ## How it fits together
 
