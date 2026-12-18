@@ -24,7 +24,7 @@ const PLANS = {
 const TRIAL_DAYS = 7;
 const TRIAL_PLAN = "TRIAL_30D";
 // A student can buy 1..MAX_MONTHS months of the MONTHLY plan in one payment.
-const { MAX_MONTHS, tierFor, priceRupees, priceTable, sprintFor } = require("../utils/pricing");
+const { MAX_MONTHS, tierFor, priceRupees, priceTable, sprintFor, introFor, INTRO_DAYS } = require("../utils/pricing");
 const monthsOf = (v) => Math.min(MAX_MONTHS, Math.max(1, parseInt(v, 10) || 1));
 
 // Eligible for the free trial = never had any plan activated (no paid, trial,
@@ -66,6 +66,10 @@ const { grantReferralReward } = require("../utils/referralReward");
 exports.getPlans = async (req, res) => {
   const tier = tierFor(req.user?.profile?.class);
   const sprint = sprintFor(req.user?.profile?.class);
+  // ₹99 first month for anyone who has never paid (visitors not signed in see it too).
+  const intro = tier.free ? null : introFor(req.user?.profile?.class, req.user?.subscription);
+  const prices = priceTable(tier);
+  if (intro && prices[0]) Object.assign(prices[0], { price: intro.price, saving: tier.monthly - intro.price, intro: true });
   res.json({
     success: true,
     tier: { key: tier.key, label: tier.label, free: !!tier.free },
@@ -73,7 +77,8 @@ exports.getPlans = async (req, res) => {
       {
         key: "MONTHLY", label: PLANS.MONTHLY.label, amountRupees: tier.monthly,
         duration: "Till end of current calendar month", maxMonths: MAX_MONTHS,
-        prices: priceTable(tier), // [{ months, price, saving }] for 1..12
+        prices, // [{ months, price, saving, intro? }] for 1..12
+        ...(intro ? { intro: { price: intro.price, days: intro.days } } : {}),
       },
       ...(sprint ? [{ key: "SPRINT", label: sprint.label, amountRupees: sprint.price, validTill: sprint.endDate.toISOString(), bestValue: true }] : []),
     ],
@@ -192,9 +197,13 @@ async function applyPaidSubscription(userId, order, paymentId, signature, via) {
   const startDate = extending ? existing.startDate || new Date() : new Date();
   // Sprint: till its fixed end date (or the current plan's end, if that is later)
   const sprintEnd = new Date(order.notes?.sprintEnd || Date.now());
+  // ₹99 first month: 30 days from today (or from the end of a plan still running)
+  const introFrom = extending ? new Date(existing.endDate) : new Date();
   const endDate = isSprint
     ? new Date(Math.max(+sprintEnd, extending ? +new Date(existing.endDate) : 0))
-    : monthlyEndDate(months, existing);
+    : order.notes?.intro === "1"
+      ? new Date(+introFrom + INTRO_DAYS * 864e5)
+      : monthlyEndDate(months, existing);
 
   // Only update if this payment hasn't been applied yet (guards against the
   // browser check and the webhook arriving at the same moment).
@@ -257,12 +266,15 @@ async function createOrderFor(user, plan, months, extraNotes = {}) {
   const sprint = plan === "SPRINT" ? sprintFor(user.profile?.class) : null;
   if (plan === "SPRINT" && !sprint) throw new Error("Sprint not available for this class");
   if (sprint) months = 1;
-  const amount = sprint ? sprint.price * 100 : getAmountPaise(user.profile?.class, months);
+  // ₹99 first month (30 days) for a student who has never paid — checked against the saved row.
+  const savedSub = await prisma.subscription.findUnique({ where: { userId: user.id } });
+  const intro = !sprint && months === 1 ? introFor(user.profile?.class, savedSub) : null;
+  const amount = sprint ? sprint.price * 100 : intro ? intro.price * 100 : getAmountPaise(user.profile?.class, months);
   const order = await razorpay.orders.create({
     amount,
     currency: "INR",
     receipt: `yneet_${user.id}_${Date.now()}`.slice(0, 40),
-    notes: { userId: user.id, plan, months: String(months), ...(sprint ? { sprintEnd: sprint.endDate.toISOString() } : {}), ...extraNotes },
+    notes: { userId: user.id, plan, months: String(months), ...(sprint ? { sprintEnd: sprint.endDate.toISOString() } : {}), ...(intro ? { intro: "1" } : {}), ...extraNotes },
   });
   // Only the pending order id is stored — the current plan (e.g. an active trial)
   // stays untouched until the payment is verified.

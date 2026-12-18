@@ -55,6 +55,9 @@ export default function PricingPage() {
   const activeEnd = sub?.status === "active" && sub?.endDate && new Date(sub.endDate) > new Date() ? new Date(sub.endDate) : null;
   const validTill = (() => {
     const from = activeEnd ? new Date(activeEnd.getTime() + 1) : new Date();
+    // ₹99 first month: 30 days, not to the month-end
+    const introDays = months === 1 && plans.find((p) => p.key === "MONTHLY")?.intro?.days;
+    if (introDays) return new Date(from.getTime() + introDays * 864e5);
     return new Date(from.getFullYear(), from.getMonth() + months, 0);
   })().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
   const monthsLabel = `${months} month${months > 1 ? "s" : ""}`;
@@ -137,11 +140,12 @@ export default function PricingPage() {
   const yearPrice = priceOf(12).price;
   // Class 12 / dropper: Sprint (best value), 1 month, full year; 6 months stays under "Other length"
   const OPTIONS = sprint
-    ? [{ months: 1, title: "1 month" }, { months: 12, title: "Full year" }]
+    ? [{ months: 1, title: plan.intro ? "First month" : "1 month", note: plan.intro ? "Offer" : undefined }, { months: 12, title: "Full year" }]
     : [
         { months: 12, title: "Full year", note: "Best value" },
         { months: 6, title: "6 months" },
-        { months: 1, title: "1 month" },
+        { months: 3, title: "3 months" },
+        { months: 1, title: plan.intro ? "First month" : "1 month", note: plan.intro ? "Offer" : undefined },
       ];
   const isOption = !sprintOn && OPTIONS.some((o) => o.months === months);
   const inr = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
@@ -272,7 +276,7 @@ export default function PricingPage() {
                         {o.title} {o.note && <span className="chip chip-green" style={{ marginLeft: 4, fontSize: 11 }}>{o.note}</span>}
                       </span>
                       <span style={{ fontSize: 12.5, color: "var(--text3)" }}>
-                        {o.months > 1 ? `${inr(Math.round(pr.price / o.months))}/month` : "Pay as you go"}
+                        {o.months > 1 ? `${inr(Math.round(pr.price / o.months))}/month` : pr.intro ? `30 days for ${inr(pr.price)}, then ${inr(plan.amountRupees)}/month` : "Pay as you go"}
                         {pr.saving > 0 && <span style={{ color: "var(--green)", fontWeight: 700 }}> · save {inr(pr.saving)}</span>}
                       </span>
                     </span>
@@ -326,7 +330,7 @@ export default function PricingPage() {
         )}
 
         <p style={{ marginTop: 24, fontSize: 12, color: "var(--text3)" }}>
-          Each month runs to the end of a calendar month — e.g. 3 months bought on Aug 20 cover you through Oct 31. Buying while a plan is active adds the months after it ends.
+          {plan.intro ? `First month offer: ${inr(plan.intro.price)} for 30 days, once, for students who haven't paid before. ` : ""}Each month runs to the end of a calendar month — e.g. 3 months bought on Aug 20 cover you through Oct 31. Buying while a plan is active adds the months after it ends.
           Secure payments via Razorpay.
         </p>
       </div>
